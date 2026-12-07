@@ -1,0 +1,2616 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Monoribo STUDIO // RESIBOOTH Photobooth Kiosk</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=Dancing+Script:wght@700&family=Inter:wght@400;500;600;700;800;900&family=Playfair+Display:ital,wght@0,600;0,700;0,900;1,600&family=Special+Elite&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['"Courier Prime"', 'monospace'],
+                        typewriter: ['"Special Elite"', '"Courier Prime"', 'monospace'],
+                        serif: ['"Playfair Display"', 'serif'],
+                        script: ['"Dancing Script"', 'cursive'],
+                    },
+                    colors: {
+                        paper: '#F7F5F0',
+                        ink: '#1E1E1E',
+                        thermal: '#ECE6DA',
+                        crimson: '#8B1E24',
+                        crimsonDark: '#671419',
+                        crimsonLight: '#A8262E',
+                        silver: '#C4C7CC',
+                        creamCard: '#FAF8F4'
+                    },
+                    boxShadow: {
+                        'hard': '5px 5px 0px 0px #1E1E1E',
+                        'hard-sm': '3px 3px 0px 0px #1E1E1E',
+                        'print-card': '0 22px 38px -10px rgba(30,30,30,0.28), 0 4px 12px rgba(30,30,30,0.14)',
+                        'kiosk-card': '0 10px 24px rgba(45,10,12,0.35)'
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #F7F5F0;
+            color: #1E1E1E;
+            background-image:
+                radial-gradient(rgba(30, 30, 30, 0.06) 1px, transparent 0),
+                linear-gradient(180deg, rgba(255, 253, 249, 0.65) 0%, rgba(235, 229, 217, 0.45) 100%);
+            background-size: 18px 18px, 100% 100%;
+            touch-action: manipulation;
+        }
+
+        .crimson-kiosk-bg {
+            background:
+                radial-gradient(circle at 50% 18%, rgba(255, 255, 255, 0.08) 0%, transparent 55%),
+                linear-gradient(180deg, #962229 0%, #8B1E24 55%, #661318 100%);
+        }
+
+        @keyframes shutterFlash {
+            0% { opacity: 0.96; }
+            100% { opacity: 0; }
+        }
+        .animate-flash {
+            animation: shutterFlash 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        @keyframes ejectPaper {
+            0% { transform: translateY(-28px) scale(0.98); opacity: 0; }
+            100% { transform: translateY(0) scale(1); opacity: 1; }
+        }
+        .animate-eject {
+            animation: ejectPaper 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        @keyframes feedReceiptOut {
+            0% { transform: translateY(-60%); opacity: 0.25; }
+            100% { transform: translateY(0%); opacity: 1; }
+        }
+        .animate-feed-receipt {
+            animation: feedReceiptOut 1.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        .printer-slot-bezel {
+            background: linear-gradient(180deg, #D9DCE0 0%, #B7BBC1 50%, #94989E 100%);
+            box-shadow:
+                0 8px 18px -6px rgba(30, 30, 30, 0.3),
+                inset 0 2px 2px rgba(255, 255, 255, 0.8),
+                inset 0 -2px 3px rgba(30, 30, 30, 0.28);
+        }
+        .printer-slot-mouth {
+            background: linear-gradient(180deg, #1B1B1D 0%, #343538 100%);
+            box-shadow: inset 0 3px 6px rgba(0, 0, 0, 0.85);
+        }
+
+        .hanging-receipt-paper {
+            background: linear-gradient(180deg, #E3DFD7 0%, #FAF8F4 6%, #FFFFFF 25%, #FAF8F4 88%, #F1EDE4 100%);
+            box-shadow: 0 16px 30px -8px rgba(30, 30, 30, 0.22), 0 4px 10px rgba(30, 30, 30, 0.1);
+            position: relative;
+        }
+        .zigzag-bottom::after {
+            content: "";
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: -7px;
+            height: 8px;
+            background:
+                linear-gradient(-45deg, transparent 33.33%, #F1EDE4 33.33%, #F1EDE4 66.66%, transparent 66.66%),
+                linear-gradient(45deg, transparent 33.33%, #F1EDE4 33.33%, #F1EDE4 66.66%, transparent 66.66%);
+            background-size: 12px 16px;
+            background-position: 0 -8px;
+        }
+
+        .vfilter-bw-thermal { filter: grayscale(100%) contrast(155%) brightness(105%); }
+        .vfilter-dither { filter: grayscale(100%) contrast(210%) brightness(102%); }
+        .vfilter-noir { filter: grayscale(100%) contrast(260%) brightness(95%); }
+        .vfilter-sepia-archival { filter: sepia(65%) grayscale(35%) contrast(140%) brightness(102%); }
+        .vfilter-original { filter: none; }
+
+        @media print {
+            body * { visibility: hidden !important; }
+            #print-area, #print-area * { visibility: visible !important; }
+            #print-area {
+                position: fixed !important;
+                left: 50% !important;
+                top: 0 !important;
+                transform: translateX(-50%) !important;
+                width: 80mm !important;
+                max-width: 100% !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                box-shadow: none !important;
+            }
+            #final-composite-img {
+                width: 100% !important;
+                height: auto !important;
+                display: block !important;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-crimson selection:text-white">
+
+    <!-- Shutter Flash -->
+    <div id="flash-overlay" class="fixed inset-0 bg-white pointer-events-none opacity-0 z-[70]"></div>
+
+    <!-- =========================================================================
+         KIOSK CODE GATE (ACCESS CODE: 0209)
+         ========================================================================= -->
+    <div id="passcode-gate" class="fixed inset-0 z-[60] flex flex-col items-center justify-center p-4"
+         style="background: radial-gradient(circle at 50% 35%, #FFFFFF 0%, #F4F1EA 65%, #E7E1D5 100%);">
+        <div class="w-full max-w-sm bg-creamCard border-2 border-ink rounded-3xl p-6 sm:p-7 shadow-hard text-center space-y-5">
+            <div class="flex flex-col items-center">
+                <div class="flex items-center gap-2.5">
+                    <svg viewBox="0 0 88 64" class="w-11 h-8 shrink-0" aria-hidden="true">
+                        <path d="M46 4 L64 4 L68 12 L42 12 Z" fill="#8B1E24" />
+                        <rect x="10" y="12" width="68" height="44" rx="9" fill="#8B1E24" />
+                        <rect x="61" y="18" width="11" height="8" rx="1.5" fill="#F7F5F0" />
+                        <circle cx="30" cy="36" r="21" fill="#8B1E24" />
+                        <circle cx="30" cy="36" r="14.5" fill="#F7F5F0" />
+                        <circle cx="30" cy="36" r="9" fill="#8B1E24" />
+                    </svg>
+                    <div class="text-left leading-none">
+                        <div class="font-script text-2xl sm:text-3xl font-bold text-crimson">Monoribo</div>
+                        <div class="font-serif text-xs sm:text-sm font-black tracking-[0.18em] text-ink uppercase">STUDIO</div>
+                    </div>
+                </div>
+                <span class="font-typewriter text-[10px] tracking-[0.22em] uppercase text-[#6E655B] mt-2">
+                    ENTER BOOTH ACCESS CODE
+                </span>
+            </div>
+
+            <div id="pin-dots" class="flex items-center justify-center gap-3">
+                <span class="pin-box w-12 h-14 rounded-2xl border-2 border-ink bg-paper flex items-center justify-center font-mono text-2xl font-black text-ink"></span>
+                <span class="pin-box w-12 h-14 rounded-2xl border-2 border-ink bg-paper flex items-center justify-center font-mono text-2xl font-black text-ink"></span>
+                <span class="pin-box w-12 h-14 rounded-2xl border-2 border-ink bg-paper flex items-center justify-center font-mono text-2xl font-black text-ink"></span>
+                <span class="pin-box w-12 h-14 rounded-2xl border-2 border-ink bg-paper flex items-center justify-center font-mono text-2xl font-black text-ink"></span>
+            </div>
+
+            <p id="pin-status-msg" class="font-mono text-xs font-bold text-[#6E655B] min-h-[1rem]">
+                4-digit booth unlock code required
+            </p>
+
+            <div class="grid grid-cols-3 gap-2.5 font-mono">
+                <button type="button" data-pin-digit="1" class="pin-key py-3.5 rounded-2xl border-2 border-ink bg-paper hover:bg-thermal active:translate-y-[2px] text-lg font-black">1</button>
+                <button type="button" data-pin-digit="2" class="pin-key py-3.5 rounded-2xl border-2 border-ink bg-paper hover:bg-thermal active:translate-y-[2px] text-lg font-black">2</button>
+                <button type="button" data-pin-digit="3" class="pin-key py-3.5 rounded-2xl border-2 border-ink bg-paper hover:bg-thermal active:translate-y-[2px] text-lg font-black">3</button>
+                <button type="button" data-pin-digit="4" class="pin-key py-3.5 rounded-2xl border-2 border-ink bg-paper hover:bg-thermal active:translate-y-[2px] text-lg font-black">4</button>
+                <button type="button" data-pin-digit="5" class="pin-key py-3.5 rounded-2xl border-2 border-ink bg-paper hover:bg-thermal active:translate-y-[2px] text-lg font-black">5</button>
+                <button type="button" data-pin-digit="6" class="pin-key py-3.5 rounded-2xl border-2 border-ink bg-paper hover:bg-thermal active:translate-y-[2px] text-lg font-black">6</button>
+                <button type="button" data-pin-digit="7" class="pin-key py-3.5 rounded-2xl border-2 border-ink bg-paper hover:bg-thermal active:translate-y-[2px] text-lg font-black">7</button>
+                <button type="button" data-pin-digit="8" class="pin-key py-3.5 rounded-2xl border-2 border-ink bg-paper hover:bg-thermal active:translate-y-[2px] text-lg font-black">8</button>
+                <button type="button" data-pin-digit="9" class="pin-key py-3.5 rounded-2xl border-2 border-ink bg-paper hover:bg-thermal active:translate-y-[2px] text-lg font-black">9</button>
+                <button type="button" id="pin-clear-btn" class="py-3.5 rounded-2xl border-2 border-ink bg-thermal hover:bg-paper active:translate-y-[2px] text-xs font-black uppercase">CLR</button>
+                <button type="button" data-pin-digit="0" class="pin-key py-3.5 rounded-2xl border-2 border-ink bg-paper hover:bg-thermal active:translate-y-[2px] text-lg font-black">0</button>
+                <button type="button" id="pin-back-btn" class="py-3.5 rounded-2xl border-2 border-ink bg-thermal hover:bg-paper active:translate-y-[2px] text-sm font-black">
+                    <i class="fa-solid fa-delete-left"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =========================================================================
+         OPENING SCREEN: Monoribo STUDIO // RESIBOOTH
+         ========================================================================= -->
+    <div id="attract-screen" class="hidden fixed inset-0 z-50 flex flex-col justify-between overflow-y-auto select-none"
+         style="background: radial-gradient(circle at 50% 38%, #FFFFFF 0%, #F5F2EC 62%, #EAE4D8 100%);">
+
+        <div class="w-full h-10 bg-crimson border-b-2 border-crimsonDark shrink-0 flex items-center justify-between px-4">
+            <span class="font-typewriter text-[10px] tracking-[0.2em] text-white/90 uppercase">Monoribo STUDIO // RESIBOOTH</span>
+            <div class="flex items-center gap-2">
+                <button type="button" id="attract-lock-btn" title="Lock Booth" class="text-white/85 hover:text-white text-xs px-2 py-1">
+                    <i class="fa-solid fa-lock"></i>
+                </button>
+                <button type="button" id="attract-fullscreen-btn" title="Fullscreen" class="text-white/85 hover:text-white text-xs px-2 py-1">
+                    <i class="fa-solid fa-expand"></i>
+                </button>
+            </div>
+        </div>
+
+        <div class="flex-1 flex flex-col items-center justify-center px-4 py-4 sm:py-6 max-w-lg w-full mx-auto">
+
+            <div class="mb-4 flex items-center justify-center gap-3 pointer-events-none">
+                <svg viewBox="0 0 88 64" class="w-12 h-9 sm:w-14 sm:h-10 shrink-0" aria-hidden="true">
+                    <path d="M46 4 L64 4 L68 12 L42 12 Z" fill="#8B1E24" />
+                    <rect x="10" y="12" width="68" height="44" rx="9" fill="#8B1E24" />
+                    <rect x="61" y="18" width="11" height="8" rx="1.5" fill="#F7F5F0" />
+                    <circle cx="30" cy="36" r="21" fill="#8B1E24" />
+                    <circle cx="30" cy="36" r="14.5" fill="#F7F5F0" />
+                    <circle cx="30" cy="36" r="9" fill="#8B1E24" />
+                </svg>
+                <div class="border-l-2 border-crimson pl-3 text-left leading-none">
+                    <div class="font-script text-3xl sm:text-4xl font-bold text-crimson">Monoribo</div>
+                    <div class="font-serif text-lg sm:text-xl font-black tracking-[0.16em] text-ink uppercase mt-0.5">STUDIO</div>
+                </div>
+            </div>
+
+            <div class="w-full max-w-[330px] sm:max-w-[355px] flex flex-col items-center pointer-events-none">
+                <div class="w-full h-14 rounded-2xl printer-slot-bezel border-2 border-ink px-5 flex items-center justify-center relative z-20">
+                    <div class="w-full h-3.5 rounded-full printer-slot-mouth border-b border-white/50"></div>
+                </div>
+
+                <div class="w-[85%] -mt-6 pt-5 pb-5 px-3 overflow-hidden relative z-10 flex justify-center">
+                    <div id="attract-receipt-strip" class="w-full hanging-receipt-paper zigzag-bottom px-4 pt-5 pb-4 animate-feed-receipt border-x border-[#D2CCC0]">
+                        <div class="text-center mb-2">
+                            <h2 class="font-serif text-2xl sm:text-[26px] tracking-tight text-ink font-black uppercase">
+                                RESIBOOTH
+                            </h2>
+                            <div class="font-mono text-[8px] tracking-[0.2em] text-[#6E655B]">Monoribo STUDIO • LIVE &amp; PRINT</div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-2 border-t-2 border-b-2 border-dashed border-[#B8B0A2] py-2">
+                            <div class="space-y-1.5 border-r border-dashed border-[#C7C0B3] pr-1.5">
+                                <div class="aspect-[4/3] bg-[#EAE4D8] border border-ink p-1.5 flex items-center justify-center font-mono text-[8px] font-bold">01 • SNAP</div>
+                                <div class="aspect-[4/3] bg-[#EAE4D8] border border-ink p-1.5 flex items-center justify-center font-mono text-[8px] font-bold">02 • POSE</div>
+                                <div class="aspect-[4/3] bg-[#EAE4D8] border border-ink p-1.5 flex items-center justify-center font-mono text-[8px] font-bold">03 • SMILE</div>
+                                <div class="aspect-[4/3] bg-[#EAE4D8] border border-ink p-1.5 flex items-center justify-center font-mono text-[8px] font-bold">04 • PRINT</div>
+                            </div>
+                            <div class="space-y-1.5 pl-0.5">
+                                <div class="aspect-[4/3] bg-[#EAE4D8] border border-ink p-1.5 flex items-center justify-center font-mono text-[8px] font-bold">LIVE MOTION</div>
+                                <div class="aspect-[4/3] bg-[#EAE4D8] border border-ink p-1.5 flex items-center justify-center font-mono text-[8px] font-bold">QR PLAYBACK</div>
+                                <div class="aspect-[4/3] bg-[#EAE4D8] border border-ink p-1.5 flex items-center justify-center font-mono text-[8px] font-bold">NEWS &amp; TICKET</div>
+                                <div class="aspect-[4/3] bg-[#EAE4D8] border border-ink p-1.5 flex items-center justify-center font-mono text-[8px] font-bold">CHAT &amp; POST</div>
+                            </div>
+                        </div>
+
+                        <div class="mt-3 pt-1 flex flex-col items-center">
+                            <div class="w-[86%] h-6 bg-[repeating-linear-gradient(90deg,#1E1E1E_0px,#1E1E1E_2px,transparent_2px,transparent_4px,#1E1E1E_4px,#1E1E1E_5px,transparent_5px,transparent_8px,#1E1E1E_8px,#1E1E1E_11px,transparent_11px,transparent_13px)]"></div>
+                            <span class="font-mono text-[8px] tracking-[0.22em] text-[#6E655B] mt-1">Monoribo STUDIO • 0209</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <button type="button" id="tap-to-start-btn"
+                    class="mt-2 w-full max-w-[290px] bg-crimson hover:bg-crimsonDark active:scale-[0.97] text-white font-sans font-extrabold text-base sm:text-lg tracking-[0.14em] uppercase py-4 px-8 rounded-full shadow-lg border-2 border-crimsonDark transition-all cursor-pointer">
+                TAP TO START
+            </button>
+
+            <div class="mt-3 flex flex-wrap justify-center items-center gap-1.5 font-mono text-[10px] sm:text-[11px] font-bold text-ink">
+                <span class="bg-creamCard border border-ink px-2.5 py-0.5 rounded-full">1-SHOT ₱10</span>
+                <span class="bg-creamCard border border-ink px-2.5 py-0.5 rounded-full">2-SHOT ₱15</span>
+                <span class="bg-creamCard border border-ink px-2.5 py-0.5 rounded-full">2x2 GRID ₱25</span>
+                <span class="bg-creamCard border border-ink px-2.5 py-0.5 rounded-full">3-SHOT STRIP ₱20</span>
+            </div>
+        </div>
+
+        <div class="pb-3 text-center font-typewriter text-[10px] tracking-[0.2em] uppercase text-[#6E655B]">
+            Monoribo STUDIO // TOUCH SCREEN TO BEGIN
+        </div>
+    </div>
+
+    <!-- =========================================================================
+         TOP NAVIGATION BAR
+         ========================================================================= -->
+    <header id="kiosk-header" class="bg-paper/95 backdrop-blur-md border-b-2 border-ink sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
+            <button type="button" id="header-home-logo-btn" title="Opening Screen" class="flex items-center gap-2 text-left shrink-0">
+                <svg viewBox="0 0 88 64" class="w-8 h-6 shrink-0" aria-hidden="true">
+                    <path d="M46 4 L64 4 L68 12 L42 12 Z" fill="#8B1E24" />
+                    <rect x="10" y="12" width="68" height="44" rx="9" fill="#8B1E24" />
+                    <rect x="61" y="18" width="11" height="8" rx="1.5" fill="#F7F5F0" />
+                    <circle cx="30" cy="36" r="21" fill="#8B1E24" />
+                    <circle cx="30" cy="36" r="14.5" fill="#F7F5F0" />
+                    <circle cx="30" cy="36" r="9" fill="#8B1E24" />
+                </svg>
+                <span class="font-script text-xl sm:text-2xl font-bold text-crimson">Monoribo</span>
+                <span class="font-serif text-xs sm:text-sm font-black tracking-[0.14em] text-ink">STUDIO</span>
+            </button>
+
+            <div class="flex items-center gap-1 sm:gap-2 font-mono text-[11px] sm:text-xs font-bold">
+                <button type="button" id="nav-step-1" class="step-pill px-2.5 sm:px-3.5 py-2 rounded-xl border-2 border-ink bg-ink text-white transition-all">
+                    1. Layout &amp; Frame
+                </button>
+                <span class="text-[#7E756B] hidden sm:inline">&rarr;</span>
+                <button type="button" id="nav-step-2" class="step-pill px-2.5 sm:px-3.5 py-2 rounded-xl border-2 border-ink bg-creamCard text-ink transition-all">
+                    2. Snap &amp; Motion
+                </button>
+                <span class="text-[#7E756B] hidden sm:inline">&rarr;</span>
+                <button type="button" id="nav-step-3" class="step-pill px-2.5 sm:px-3.5 py-2 rounded-xl border-2 border-ink bg-creamCard text-ink transition-all">
+                    3. Print &amp; QR
+                </button>
+            </div>
+
+            <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                <button type="button" id="audio-toggle-btn" title="Toggle Shutter Sound" class="p-2.5 bg-creamCard border-2 border-ink rounded-xl hover:bg-thermal font-mono text-xs font-bold">
+                    <i id="audio-icon" class="fa-solid fa-volume-high"></i>
+                </button>
+                <button type="button" id="return-attract-btn" class="bg-crimson hover:bg-crimsonDark text-white border-2 border-ink rounded-xl px-3 py-2 font-mono text-xs font-bold uppercase shadow-hard-sm">
+                    <i class="fa-solid fa-rotate-left sm:mr-1"></i> <span class="hidden sm:inline">Start Screen</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN KIOSK WORKSPACE -->
+    <main class="flex-1 w-full mx-auto">
+
+        <!-- =====================================================================
+             STEP 1: LAYOUT & FRAME SELECTOR
+             ===================================================================== -->
+        <section id="step-1-view" class="crimson-kiosk-bg min-h-[calc(100vh-4rem)] text-white px-4 sm:px-6 py-6 sm:py-8 flex flex-col justify-between">
+            <div class="max-w-5xl w-full mx-auto space-y-6 flex-1 flex flex-col">
+
+                <div class="text-center space-y-1">
+                    <div class="inline-flex items-center justify-center bg-black/25 border border-white/30 rounded-full px-3.5 py-0.5 font-typewriter text-[10px] tracking-[0.2em] uppercase text-white">
+                        Monoribo STUDIO // CHOOSE PHOTO LAYOUT &amp; FRAME
+                    </div>
+                    <h1 class="font-serif font-black text-3xl sm:text-5xl tracking-tight text-white">
+                        CHOOSE PHOTO LAYOUT
+                    </h1>
+                    <p class="font-mono text-xs sm:text-sm text-white/90">
+                        Select a photo grid and pick your frame style
+                    </p>
+                </div>
+
+                <div class="space-y-2.5">
+                    <div class="flex items-center justify-between border-b border-white/25 pb-1.5">
+                        <span class="font-typewriter text-xs tracking-[0.18em] uppercase text-white">
+                            01 // PHOTO LAYOUT
+                        </span>
+                        <span class="font-mono text-[10px] text-white/80">TAP A LAYOUT CARD</span>
+                    </div>
+                    <div id="layout-grid-container" class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4"></div>
+                </div>
+
+                <div class="space-y-2.5">
+                    <div class="flex items-center justify-between border-b border-white/25 pb-1.5">
+                        <span class="font-typewriter text-xs tracking-[0.18em] uppercase text-white">
+                            02 // FRAME STYLE
+                        </span>
+                        <span class="font-mono text-[10px] text-white/80">RECEIPT • NEWSPAPER • CHAT • TICKET • IG • WANTED</span>
+                    </div>
+                    <div id="frame-grid-container" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3"></div>
+                </div>
+
+                <div class="pt-4 mt-auto flex flex-col sm:flex-row items-center justify-center gap-3 max-w-2xl w-full mx-auto">
+                    <button type="button" id="step1-cancel-btn"
+                            class="w-full sm:w-44 bg-creamCard hover:bg-white text-ink font-sans font-extrabold text-xs sm:text-sm tracking-[0.14em] uppercase py-3.5 px-6 rounded-full shadow-kiosk-card border-2 border-ink transition-all">
+                        BACK
+                    </button>
+                    <button type="button" id="step1-next-camera-btn"
+                            class="w-full sm:flex-1 bg-white hover:bg-creamCard text-ink font-sans font-black text-xs sm:text-sm tracking-[0.08em] uppercase py-3.5 px-6 rounded-full shadow-kiosk-card border-2 border-ink transition-all flex items-center justify-center gap-2">
+                        <span id="step1-cta-label">OPEN CAMERA (2x2 GRID • ₱25) &rarr;</span>
+                    </button>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- =====================================================================
+             STEP 2: CAMERA & MOTION BURST CAPTURE
+             ===================================================================== -->
+        <section id="step-2-view" class="hidden max-w-7xl mx-auto px-4 sm:px-6 py-5 sm:py-7 space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b-2 border-dashed border-[#B8B0A2] pb-4">
+                <div class="flex items-center gap-3">
+                    <button type="button" id="back-to-templates-btn" class="bg-creamCard hover:bg-thermal border-2 border-ink rounded-xl px-4 py-3 font-mono text-xs font-bold uppercase shadow-hard-sm">
+                        &larr; Layout &amp; Frame
+                    </button>
+                    <div>
+                        <span class="font-typewriter text-[11px] font-bold uppercase text-crimson block">Monoribo STUDIO // STEP 02</span>
+                        <h2 id="active-template-title" class="font-serif text-lg sm:text-2xl font-black text-ink">2x2 Grid + RESIBOOTH Receipt</h2>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2 bg-creamCard border-2 border-ink rounded-xl px-4 py-2.5 font-mono text-xs font-bold">
+                    <span>SHOTS:</span>
+                    <span id="shot-progress-badge" class="bg-crimson text-white px-2.5 py-0.5 rounded-md">0 / 4</span>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+                <div class="lg:col-span-8 space-y-4">
+                    <div class="relative bg-ink rounded-3xl border-4 border-ink shadow-hard overflow-hidden aspect-[4/3] flex items-center justify-center">
+                        <video id="camera-video" autoplay playsinline muted class="w-full h-full object-cover scale-x-[-1] vfilter-bw-thermal transition-all duration-200"></video>
+                        <canvas id="demo-preview-canvas" class="hidden w-full h-full object-cover"></canvas>
+
+                        <div id="live-dither-overlay" class="hidden absolute inset-0 pointer-events-none opacity-30"
+                             style="background-image: radial-gradient(#000 1.2px, transparent 1.2px); background-size: 4px 4px;"></div>
+
+                        <div id="camera-fallback" class="hidden absolute inset-0 bg-[#1A1615]/95 text-white flex flex-col items-center justify-center p-6 text-center space-y-4 z-10">
+                            <div class="w-16 h-16 rounded-2xl bg-crimson border-2 border-white flex items-center justify-center text-2xl">
+                                <i class="fa-solid fa-camera"></i>
+                            </div>
+                            <div class="space-y-1.5 max-w-md">
+                                <h3 class="font-typewriter text-base sm:text-lg font-bold uppercase">ENABLE CAMERA TO SNAP</h3>
+                                <p id="camera-error-msg" class="font-mono text-xs text-white/80">
+                                    Allow camera access, use <strong>Demo Snap</strong>, or <strong>Upload Photo</strong>.
+                                </p>
+                            </div>
+                            <div class="flex flex-wrap justify-center gap-2.5">
+                                <button type="button" id="retry-camera-btn" class="bg-crimson hover:bg-crimsonLight text-white font-mono text-xs font-bold uppercase px-5 py-3 rounded-xl border-2 border-white">
+                                    <i class="fa-solid fa-video mr-1.5"></i> Enable Camera
+                                </button>
+                                <button type="button" id="fallback-demo-btn" class="bg-white text-ink font-mono text-xs font-bold uppercase px-5 py-3 rounded-xl border-2 border-ink">
+                                    <i class="fa-solid fa-wand-magic-sparkles mr-1.5"></i> Demo Snap
+                                </button>
+                                <label class="cursor-pointer bg-creamCard text-ink font-mono text-xs font-bold uppercase px-5 py-3 rounded-xl border-2 border-ink">
+                                    <i class="fa-solid fa-upload mr-1.5"></i> Upload Photo
+                                    <input type="file" id="fallback-upload-input" accept="image/*" multiple class="hidden">
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="absolute inset-4 border border-white/25 rounded-xl pointer-events-none flex flex-col justify-between p-3 font-mono text-[10px] sm:text-xs text-white">
+                            <div class="flex justify-between items-center gap-2">
+                                <span class="bg-ink/75 px-2.5 py-1 rounded-md">● <span id="live-filter-label">B&amp;W THERMAL</span> + MOTION</span>
+                                <span id="live-shot-counter-hud" class="bg-ink/75 px-2.5 py-1 rounded-md">READY FOR SHOT 1</span>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="bg-ink/65 px-2 py-0.5 rounded">Monoribo STUDIO</span>
+                                <span id="live-timer-label" class="bg-ink/65 px-2 py-0.5 rounded">TIMER: 3S</span>
+                            </div>
+                        </div>
+
+                        <div id="countdown-overlay" class="hidden absolute inset-0 bg-ink/55 backdrop-blur-[2px] flex flex-col items-center justify-center text-white z-20">
+                            <span id="countdown-prompt" class="font-typewriter text-sm sm:text-lg font-bold uppercase tracking-widest bg-crimson px-5 py-2 rounded-full border border-white mb-3">
+                                SHOT 1 OF 4
+                            </span>
+                            <div id="countdown-number" class="font-mono font-black text-8xl sm:text-9xl text-white drop-shadow-[0_6px_0_#1E1E1E]">
+                                3
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-creamCard border-2 border-ink rounded-2xl p-4 sm:p-5 shadow-hard space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2.5">
+                            <div class="flex items-center gap-1.5 font-mono text-xs">
+                                <span class="font-bold mr-1">TIMER:</span>
+                                <button type="button" data-timer="3" class="timer-btn bg-ink text-white border-2 border-ink px-3 py-2 rounded-xl font-bold">3s</button>
+                                <button type="button" data-timer="5" class="timer-btn bg-paper text-ink border-2 border-ink px-3 py-2 rounded-xl font-bold hover:bg-thermal">5s</button>
+                                <button type="button" data-timer="0" class="timer-btn bg-paper text-ink border-2 border-ink px-3 py-2 rounded-xl font-bold hover:bg-thermal">Instant</button>
+                            </div>
+
+                            <div class="flex flex-wrap items-center gap-2 font-mono text-xs">
+                                <button type="button" id="switch-camera-btn" class="bg-paper hover:bg-thermal text-ink border-2 border-ink px-3 py-2 rounded-xl font-bold">
+                                    <i class="fa-solid fa-camera-rotate mr-1"></i> Flip
+                                </button>
+                                <button type="button" id="mirror-toggle-btn" class="bg-crimson text-white border-2 border-ink px-3 py-2 rounded-xl font-bold">
+                                    <i class="fa-solid fa-left-right mr-1"></i> Mirror: ON
+                                </button>
+                                <button type="button" id="demo-snap-btn" class="bg-paper hover:bg-thermal text-ink border-2 border-ink px-3 py-2 rounded-xl font-bold">
+                                    <i class="fa-solid fa-wand-magic-sparkles mr-1"></i> Demo Snap
+                                </button>
+                                <label class="cursor-pointer bg-paper hover:bg-thermal text-ink border-2 border-ink px-3 py-2 rounded-xl font-bold">
+                                    <i class="fa-solid fa-upload mr-1"></i> Upload
+                                    <input type="file" id="manual-upload-input" accept="image/*" multiple class="hidden">
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="pt-3 border-t-2 border-dashed border-[#B8B0A2]">
+                            <span class="block font-typewriter text-[11px] font-bold uppercase text-[#6E655B] mb-2">Photo Tone</span>
+                            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 font-mono text-xs">
+                                <button type="button" data-vfilter="bw-thermal" class="vfilter-btn bg-ink text-white border-2 border-ink py-2.5 px-2 rounded-xl font-bold">
+                                    B&amp;W Thermal
+                                </button>
+                                <button type="button" data-vfilter="original" class="vfilter-btn bg-paper text-ink border-2 border-ink py-2.5 px-2 rounded-xl font-bold hover:bg-thermal">
+                                    Original Color
+                                </button>
+                                <button type="button" data-vfilter="dither" class="vfilter-btn bg-paper text-ink border-2 border-ink py-2.5 px-2 rounded-xl font-bold hover:bg-thermal">
+                                    Dot Dither
+                                </button>
+                                <button type="button" data-vfilter="noir" class="vfilter-btn bg-paper text-ink border-2 border-ink py-2.5 px-2 rounded-xl font-bold hover:bg-thermal">
+                                    High-Contrast
+                                </button>
+                                <button type="button" data-vfilter="sepia-archival" class="vfilter-btn bg-paper text-ink border-2 border-ink py-2.5 px-2 rounded-xl font-bold hover:bg-thermal">
+                                    Vintage Sepia
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="pt-2 flex flex-col sm:flex-row gap-3">
+                            <button type="button" id="start-sequence-btn" class="flex-1 bg-crimson hover:bg-crimsonDark text-white font-typewriter text-sm sm:text-base font-bold uppercase tracking-wider py-4 px-6 rounded-2xl border-2 border-ink shadow-hard active:translate-x-[3px] active:translate-y-[3px] active:shadow-none transition-all flex items-center justify-center gap-3">
+                                <i class="fa-solid fa-camera text-xl"></i>
+                                <span id="shutter-btn-label">START SESSION (4 SHOTS)</span>
+                            </button>
+                            <button type="button" id="proceed-to-print-btn" class="hidden bg-ink hover:bg-crimson text-white font-mono text-sm sm:text-base font-bold uppercase tracking-wider py-4 px-6 rounded-2xl border-2 border-ink shadow-hard transition-all">
+                                NEXT: PRINT &amp; QR &rarr;
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="lg:col-span-4 bg-creamCard border-2 border-ink rounded-2xl p-5 shadow-hard space-y-4">
+                    <div class="flex items-center justify-between border-b-2 border-dashed border-[#B8B0A2] pb-3">
+                        <span class="font-typewriter text-xs font-bold uppercase">CAPTURED SHOTS &amp; MOTION</span>
+                        <button type="button" id="retake-all-btn" class="font-mono text-xs text-crimson hover:underline font-bold">
+                            Clear All
+                        </button>
+                    </div>
+
+                    <div id="captured-slots-list" class="space-y-3 max-h-[440px] overflow-y-auto pr-1"></div>
+
+                    <div class="bg-paper border border-dashed border-ink rounded-xl p-3 font-mono text-[11px] text-[#554D45]">
+                        <i class="fa-solid fa-film text-crimson mr-1"></i>
+                        Each shot records a motion clip for <strong>Visual Playback</strong> via QR code.
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- =====================================================================
+             STEP 3: CUSTOMIZE, PRINT & VISUAL PLAYBACK QR STATION
+             ===================================================================== -->
+        <section id="step-3-view" class="hidden max-w-7xl mx-auto px-4 sm:px-6 py-5 sm:py-7 space-y-6">
+            <div class="flex flex-wrap items-center justify-between gap-4 border-b-2 border-dashed border-[#B8B0A2] pb-4">
+                <div class="flex items-center gap-3">
+                    <button type="button" id="back-to-camera-btn" class="bg-creamCard hover:bg-thermal border-2 border-ink rounded-xl px-4 py-3 font-mono text-xs font-bold uppercase shadow-hard-sm">
+                        &larr; Retake
+                    </button>
+                    <div>
+                        <span class="font-typewriter text-[11px] font-bold uppercase text-crimson block">Monoribo STUDIO // STEP 03</span>
+                        <h2 class="font-serif text-xl sm:text-2xl font-black text-ink">PRINT &amp; VISUAL PLAYBACK QR</h2>
+                    </div>
+                </div>
+
+                <button type="button" id="finish-new-guest-btn" class="bg-crimson hover:bg-crimsonDark text-white font-typewriter text-xs sm:text-sm font-bold uppercase px-5 py-3 rounded-xl border-2 border-ink shadow-hard-sm">
+                    <i class="fa-solid fa-user-plus mr-1.5"></i> NEW GUEST
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+
+                <div class="lg:col-span-5 bg-creamCard border-2 border-ink rounded-2xl p-6 shadow-hard space-y-5">
+
+                    <div class="bg-paper border-2 border-ink rounded-2xl p-4 flex items-center justify-between gap-3">
+                        <div>
+                            <span id="summary-session-id" class="font-mono text-[10px] font-bold uppercase text-crimson block">SESSION #MRB-0209</span>
+                            <span id="summary-frame-name" class="font-serif text-base sm:text-lg font-black text-ink block">RESIBOOTH Receipt</span>
+                            <span id="summary-shot-count" class="font-mono text-xs text-[#6E655B] block">2x2 Grid • 4 Shots</span>
+                        </div>
+                        <div class="text-right shrink-0">
+                            <span class="font-mono text-[10px] font-bold uppercase text-[#6E655B] block">RATE</span>
+                            <span id="summary-amount-due" class="inline-block bg-crimson text-white px-3.5 py-1 rounded-xl font-mono text-lg sm:text-xl font-black">
+                                ₱25
+                            </span>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block font-typewriter text-xs font-bold uppercase mb-2">Frame Style</label>
+                        <div id="quick-switch-frames" class="grid grid-cols-2 gap-2 font-mono text-xs"></div>
+                    </div>
+
+                    <div class="space-y-3 font-mono border-t-2 border-dashed border-[#B8B0A2] pt-4">
+                        <div>
+                            <label for="custom-header-input" class="block text-xs font-bold uppercase mb-1">Header / Title</label>
+                            <input type="text" id="custom-header-input" maxlength="32"
+                                   class="w-full text-sm bg-paper border-2 border-ink rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-crimson">
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label for="custom-order-input" class="block text-xs font-bold uppercase mb-1">Issue / Tag</label>
+                                <input type="text" id="custom-order-input" maxlength="24"
+                                       class="w-full text-sm bg-paper border-2 border-ink rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-crimson">
+                            </div>
+                            <div>
+                                <label for="custom-date-input" class="block text-xs font-bold uppercase mb-1">Date / Note</label>
+                                <input type="text" id="custom-date-input" maxlength="34"
+                                       class="w-full text-sm bg-paper border-2 border-ink rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-crimson">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label for="custom-caption1-input" class="block text-xs font-bold uppercase mb-1">Headline / Caption</label>
+                            <input type="text" id="custom-caption1-input" maxlength="46"
+                                   class="w-full text-sm bg-paper border-2 border-ink rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-crimson">
+                        </div>
+
+                        <div>
+                            <label for="custom-footer-input" class="block text-xs font-bold uppercase mb-1">Footer / Handle</label>
+                            <input type="text" id="custom-footer-input" maxlength="48"
+                                   class="w-full text-sm bg-paper border-2 border-ink rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-crimson">
+                        </div>
+                    </div>
+
+                    <div class="pt-2 space-y-3">
+                        <button type="button" id="open-playback-qr-btn" class="w-full bg-crimson hover:bg-crimsonDark text-white font-typewriter text-sm sm:text-base font-bold uppercase tracking-wider py-4 px-5 rounded-2xl border-2 border-ink shadow-hard active:translate-x-[2px] active:translate-y-[2px] transition-all flex items-center justify-center gap-2.5">
+                            <i class="fa-solid fa-qrcode text-xl"></i>
+                            <span>VISUAL PLAYBACK QR CODE</span>
+                        </button>
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <button type="button" id="print-receipt-btn" class="bg-ink hover:bg-crimson text-white font-mono text-xs sm:text-sm font-bold uppercase py-3.5 px-4 rounded-xl border-2 border-ink shadow-hard-sm flex items-center justify-center gap-2">
+                                <i class="fa-solid fa-print"></i>
+                                <span>PRINT</span>
+                            </button>
+                            <button type="button" id="download-png-btn" class="bg-paper hover:bg-thermal text-ink font-mono text-xs sm:text-sm font-bold uppercase py-3.5 px-4 rounded-xl border-2 border-ink shadow-hard-sm flex items-center justify-center gap-2">
+                                <i class="fa-solid fa-download"></i>
+                                <span>SAVE PNG</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="lg:col-span-7 flex flex-col items-center">
+                    <div class="w-full max-w-[400px] bg-ink text-white rounded-t-2xl px-5 py-3 border-2 border-ink flex items-center justify-between font-mono text-xs">
+                        <div class="flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-crimsonLight animate-pulse"></span>
+                            <span>Monoribo_STUDIO_PROOF</span>
+                        </div>
+                        <span id="proof-rate-tag" class="bg-crimson text-white font-bold px-2.5 py-0.5 rounded">2x2 GRID • ₱25</span>
+                    </div>
+                    <div class="w-full max-w-[400px] h-3 printer-slot-bezel border-x-2 border-ink"></div>
+
+                    <div id="print-area" class="w-full max-w-[360px] -mt-1 animate-eject">
+                        <img id="final-composite-img" alt="Rendered Monoribo STUDIO Photobooth Strip" class="w-full h-auto shadow-print-card border border-[#CFC9BE] bg-white">
+                    </div>
+
+                    <canvas id="composite-canvas" class="hidden"></canvas>
+                </div>
+
+            </div>
+        </section>
+
+    </main>
+
+    <!-- =========================================================================
+         PRINTING MODAL
+         ========================================================================= -->
+    <div id="printing-modal" class="hidden fixed inset-0 z-50 bg-ink/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-creamCard border-2 border-ink rounded-3xl p-6 sm:p-8 max-w-sm w-full shadow-hard text-center space-y-5">
+            <div class="font-typewriter text-xs font-bold uppercase text-crimson">Monoribo STUDIO PRINTER</div>
+            <h3 class="font-serif text-2xl font-black text-ink">Printing your strip...</h3>
+
+            <div class="w-56 mx-auto flex flex-col items-center">
+                <div class="w-full h-10 rounded-xl printer-slot-bezel border-2 border-ink px-4 flex items-center justify-center relative z-20">
+                    <div class="w-full h-2.5 rounded-full printer-slot-mouth"></div>
+                </div>
+                <div class="w-[82%] -mt-4 pt-4 pb-3 overflow-hidden relative z-10">
+                    <div class="bg-paper border border-ink p-2.5 shadow-md animate-feed-receipt">
+                        <div class="font-script font-bold text-base text-crimson">Monoribo STUDIO</div>
+                        <div class="h-12 bg-thermal border border-ink flex items-center justify-center font-mono text-[9px] text-ink mt-1">
+                            PRINT + PLAYBACK QR
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex flex-col gap-2.5">
+                <button type="button" id="confirm-system-print-btn" class="w-full bg-crimson hover:bg-crimsonDark text-white font-typewriter text-xs font-bold uppercase py-3.5 rounded-xl border-2 border-ink">
+                    <i class="fa-solid fa-print mr-1.5"></i> Open Printer Dialog
+                </button>
+                <button type="button" id="close-printing-modal-btn" class="w-full bg-paper hover:bg-thermal text-ink font-mono text-xs font-bold uppercase py-3 rounded-xl border-2 border-ink">
+                    Done
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =========================================================================
+         QR CODE FOR VISUAL PLAYBACK MODAL
+         ========================================================================= -->
+    <div id="playback-qr-modal" class="hidden fixed inset-0 z-50 bg-ink/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-creamCard border-2 border-ink rounded-3xl p-5 sm:p-7 max-w-md w-full shadow-hard font-mono text-center space-y-4 my-auto">
+            <div class="flex justify-between items-center border-b-2 border-dashed border-[#B8B0A2] pb-3">
+                <div class="text-left">
+                    <span class="font-typewriter text-xs font-bold uppercase text-crimson block">VISUAL PLAYBACK QR</span>
+                    <span class="text-[11px] text-[#6E655B]">Scan or tap below to watch live motion</span>
+                </div>
+                <button type="button" id="close-playback-qr-modal" class="w-9 h-9 rounded-xl border-2 border-ink bg-paper hover:bg-thermal flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="bg-white border-2 border-ink rounded-2xl p-4 inline-block mx-auto shadow-hard-sm">
+                <div class="font-script text-xl font-bold text-crimson mb-1">Monoribo STUDIO</div>
+                <div class="text-[10px] font-bold uppercase tracking-widest text-ink mb-2">LIVE VISUAL PLAYBACK</div>
+                <canvas id="qr-canvas" width="220" height="220" class="mx-auto block border border-[#E5E0D5]"></canvas>
+                <p id="qr-session-code" class="text-xs font-bold mt-2.5 tracking-widest text-ink">SESSION #MRB-0209</p>
+                <p id="qr-url-preview" class="text-[9px] text-[#6E655B] mt-1 max-w-[230px] truncate mx-auto"></p>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5 pt-1">
+                <button type="button" id="launch-visual-playback-btn" class="bg-crimson hover:bg-crimsonDark text-white text-xs font-black uppercase py-3.5 px-3 rounded-xl border-2 border-ink flex items-center justify-center gap-1.5">
+                    <i class="fa-solid fa-play"></i>
+                    <span>Watch Playback</span>
+                </button>
+                <button type="button" id="download-qr-card-btn" class="bg-ink hover:bg-crimson text-white text-xs font-bold uppercase py-3.5 px-3 rounded-xl border-2 border-ink flex items-center justify-center gap-1.5">
+                    <i class="fa-solid fa-qrcode"></i>
+                    <span>Save QR Card</span>
+                </button>
+            </div>
+
+            <button type="button" id="copy-playback-link-btn" class="w-full bg-paper hover:bg-thermal text-ink text-xs font-bold uppercase py-3 px-4 rounded-xl border-2 border-ink flex items-center justify-center gap-2">
+                <i class="fa-solid fa-link"></i>
+                <span>Copy Visual Playback Link</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- =========================================================================
+         VISUAL PLAYBACK PLAYER MODAL (LIVE MOTION LOOP + EXPORT)
+         ========================================================================= -->
+    <div id="visual-playback-modal" class="hidden fixed inset-0 z-50 bg-ink/85 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-creamCard border-2 border-ink rounded-3xl p-5 sm:p-7 max-w-lg w-full shadow-hard space-y-4 my-auto">
+            <div class="flex justify-between items-center border-b-2 border-dashed border-[#B8B0A2] pb-3">
+                <div>
+                    <span class="font-typewriter text-[11px] font-bold uppercase text-crimson block">Monoribo STUDIO // VISUAL PLAYBACK</span>
+                    <h3 id="playback-session-title" class="font-serif text-xl font-black text-ink">SESSION #MRB-0209</h3>
+                </div>
+                <button type="button" id="close-playback-modal" class="w-10 h-10 rounded-xl border-2 border-ink bg-paper hover:bg-thermal flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="bg-ink border-2 border-ink rounded-2xl p-3 flex flex-col items-center space-y-3">
+                <canvas id="playback-stage-canvas" width="480" height="360" class="w-full max-w-[420px] aspect-[4/3] rounded-xl bg-black border border-white/20"></canvas>
+
+                <div class="flex flex-wrap items-center justify-center gap-2 font-mono text-xs text-white w-full">
+                    <button type="button" id="playback-play-pause-btn" class="bg-crimson hover:bg-crimsonDark text-white px-3.5 py-2 rounded-xl border border-white/30 font-bold">
+                        <i id="playback-play-icon" class="fa-solid fa-pause mr-1"></i> <span id="playback-play-label">Pause</span>
+                    </button>
+                    <button type="button" id="playback-mode-btn" class="bg-white/15 hover:bg-white/25 text-white px-3.5 py-2 rounded-xl border border-white/25 font-bold">
+                        Mode: <span id="playback-mode-label">Boomerang</span>
+                    </button>
+                    <span id="playback-clip-badge" class="bg-white/10 text-white/90 px-3 py-2 rounded-xl">Clip 1</span>
+                </div>
+            </div>
+
+            <div id="playback-clip-pills" class="flex flex-wrap justify-center gap-2 font-mono text-xs"></div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <button type="button" id="export-playback-video-btn" class="bg-crimson hover:bg-crimsonDark text-white font-typewriter text-xs sm:text-sm font-bold uppercase py-3.5 px-4 rounded-2xl border-2 border-ink shadow-hard-sm flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-film"></i>
+                    <span>Save Motion Clip</span>
+                </button>
+                <button type="button" id="playback-save-strip-btn" class="bg-paper hover:bg-thermal text-ink font-mono text-xs sm:text-sm font-bold uppercase py-3.5 px-4 rounded-2xl border-2 border-ink shadow-hard-sm flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-download"></i>
+                    <span>Save Photo Strip PNG</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            const ACCESS_CODE = '0209';
+            let enteredPin = '';
+
+            const todayFormatted = new Date().toLocaleDateString('en-US', {
+                month: 'short',
+                day: '2-digit',
+                year: 'numeric'
+            }).toUpperCase();
+
+            // -----------------------------------------------------------------
+            // PURE-JS QR GENERATOR (VERSION 1–10, BYTE MODE, ECC-L)
+            // -----------------------------------------------------------------
+            const QRGenerator = (function () {
+                const EXP = new Uint8Array(512);
+                const LOG = new Uint8Array(256);
+                let x = 1;
+                for (let i = 0; i < 255; i++) {
+                    EXP[i] = x;
+                    LOG[x] = i;
+                    x <<= 1;
+                    if (x & 0x100) x ^= 0x11d;
+                }
+                for (let i = 255; i < 512; i++) EXP[i] = EXP[i - 255];
+
+                function gfMul(a, b) {
+                    if (a === 0 || b === 0) return 0;
+                    return EXP[LOG[a] + LOG[b]];
+                }
+
+                function polyMul(p1, p2) {
+                    const res = new Uint8Array(p1.length + p2.length - 1);
+                    for (let i = 0; i < p1.length; i++) {
+                        for (let j = 0; j < p2.length; j++) {
+                            res[i + j] ^= gfMul(p1[i], p2[j]);
+                        }
+                    }
+                    return res;
+                }
+
+                function getGeneratorPoly(ecLen) {
+                    let g = new Uint8Array([1]);
+                    for (let i = 0; i < ecLen; i++) g = polyMul(g, new Uint8Array([1, EXP[i]]));
+                    return g;
+                }
+
+                function computeRS(data, ecLen) {
+                    const gen = getGeneratorPoly(ecLen);
+                    const msg = new Uint8Array(data.length + ecLen);
+                    msg.set(data);
+                    for (let i = 0; i < data.length; i++) {
+                        const coef = msg[i];
+                        if (coef !== 0) {
+                            for (let j = 0; j < gen.length; j++) msg[i + j] ^= gfMul(gen[j], coef);
+                        }
+                    }
+                    return msg.slice(data.length);
+                }
+
+                const VERSION_SPECS = [
+                    null,
+                    [1,   26,  19,  7, []],
+                    [2,   44,  34, 10, [6, 18]],
+                    [3,   70,  55, 15, [6, 22]],
+                    [4,  100,  80, 20, [6, 26]],
+                    [5,  134, 108, 26, [6, 30]],
+                    [6,  172, 136, 18, [6, 34]],
+                    [7,  196, 156, 20, [6, 22, 38]],
+                    [8,  242, 194, 24, [6, 24, 42]],
+                    [9,  292, 232, 30, [6, 26, 46]],
+                    [10, 346, 274, 18, [6, 28, 50]]
+                ];
+
+                const BLOCK_LAYOUT = {
+                    1: [[1, 19, 7]],
+                    2: [[1, 34, 10]],
+                    3: [[1, 55, 15]],
+                    4: [[1, 80, 20]],
+                    5: [[1, 108, 26]],
+                    6: [[2, 68, 18]],
+                    7: [[2, 78, 20]],
+                    8: [[2, 97, 24]],
+                    9: [[2, 116, 30]],
+                    10: [[2, 68, 18], [2, 69, 18]]
+                };
+
+                function encode(text) {
+                    const bytes = new TextEncoder().encode(text);
+                    let ver = 1;
+                    for (; ver <= 10; ver++) {
+                        const cap = VERSION_SPECS[ver][2] - (ver <= 9 ? 2 : 3);
+                        if (bytes.length <= cap) break;
+                    }
+                    if (ver > 10) ver = 10;
+
+                    const spec = VERSION_SPECS[ver];
+                    const dataCap = spec[2];
+                    const size = ver * 4 + 17;
+
+                    const bits = [];
+                    function pushBits(val, len) {
+                        for (let i = len - 1; i >= 0; i--) bits.push((val >>> i) & 1);
+                    }
+
+                    pushBits(0b0100, 4);
+                    const countBits = ver <= 9 ? 8 : 16;
+                    const maxBytes = dataCap - (countBits === 8 ? 2 : 3);
+                    const payload = bytes.slice(0, maxBytes);
+                    pushBits(payload.length, countBits);
+                    for (let i = 0; i < payload.length; i++) pushBits(payload[i], 8);
+
+                    const totalDataBits = dataCap * 8;
+                    pushBits(0, Math.min(4, totalDataBits - bits.length));
+                    while (bits.length % 8 !== 0) bits.push(0);
+
+                    const dataCodewords = new Uint8Array(dataCap);
+                    for (let i = 0; i < bits.length / 8; i++) {
+                        let b = 0;
+                        for (let j = 0; j < 8; j++) b = (b << 1) | bits[i * 8 + j];
+                        dataCodewords[i] = b;
+                    }
+                    const padBytes = [0xec, 0x11];
+                    for (let i = bits.length / 8, p = 0; i < dataCap; i++, p++) {
+                        dataCodewords[i] = padBytes[p & 1];
+                    }
+
+                    const blocksInfo = BLOCK_LAYOUT[ver];
+                    const dataBlocks = [];
+                    const ecBlocks = [];
+                    let offset = 0;
+                    for (const [count, dLen, ecLen] of blocksInfo) {
+                        for (let b = 0; b < count; b++) {
+                            const slice = dataCodewords.slice(offset, offset + dLen);
+                            offset += dLen;
+                            dataBlocks.push(slice);
+                            ecBlocks.push(computeRS(slice, ecLen));
+                        }
+                    }
+
+                    const finalCodewords = [];
+                    const maxDataLen = Math.max(...dataBlocks.map(b => b.length));
+                    for (let i = 0; i < maxDataLen; i++) {
+                        for (const blk of dataBlocks) if (i < blk.length) finalCodewords.push(blk[i]);
+                    }
+                    const maxEcLen = Math.max(...ecBlocks.map(b => b.length));
+                    for (let i = 0; i < maxEcLen; i++) {
+                        for (const blk of ecBlocks) if (i < blk.length) finalCodewords.push(blk[i]);
+                    }
+
+                    const modules = Array.from({ length: size }, () => new Int8Array(size));
+                    const isFunction = Array.from({ length: size }, () => new Uint8Array(size));
+
+                    function setModule(r, c, dark, func = true) {
+                        if (r < 0 || r >= size || c < 0 || c >= size) return;
+                        modules[r][c] = dark ? 1 : -1;
+                        if (func) isFunction[r][c] = 1;
+                    }
+
+                    function drawFinder(r0, c0) {
+                        for (let dr = -1; dr <= 7; dr++) {
+                            for (let dc = -1; dc <= 7; dc++) {
+                                const r = r0 + dr, c = c0 + dc;
+                                if (r < 0 || r >= size || c < 0 || c >= size) continue;
+                                const inOuter = dr >= 0 && dr <= 6 && dc >= 0 && dc <= 6;
+                                const isBorder = dr === 0 || dr === 6 || dc === 0 || dc === 6;
+                                const isCenter = dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4;
+                                setModule(r, c, inOuter && (isBorder || isCenter), true);
+                            }
+                        }
+                    }
+
+                    drawFinder(0, 0);
+                    drawFinder(0, size - 7);
+                    drawFinder(size - 7, 0);
+
+                    const centers = spec[4];
+                    for (let i = 0; i < centers.length; i++) {
+                        for (let j = 0; j < centers.length; j++) {
+                            const r = centers[i], c = centers[j];
+                            if (isFunction[r][c]) continue;
+                            for (let dr = -2; dr <= 2; dr++) {
+                                for (let dc = -2; dc <= 2; dc++) {
+                                    setModule(r + dr, c + dc, Math.max(Math.abs(dr), Math.abs(dc)) !== 1, true);
+                                }
+                            }
+                        }
+                    }
+
+                    for (let i = 8; i < size - 8; i++) {
+                        if (!isFunction[6][i]) setModule(6, i, i % 2 === 0, true);
+                        if (!isFunction[i][6]) setModule(i, 6, i % 2 === 0, true);
+                    }
+
+                    for (let i = 0; i < 9; i++) {
+                        if (i !== 6) {
+                            isFunction[8][i] = 1;
+                            isFunction[i][8] = 1;
+                        }
+                    }
+                    for (let i = 0; i < 8; i++) {
+                        isFunction[8][size - 1 - i] = 1;
+                        isFunction[size - 1 - i][8] = 1;
+                    }
+                    setModule(size - 8, 8, true, true);
+
+                    if (ver >= 7) {
+                        for (let i = 0; i < 6; i++) {
+                            for (let j = 0; j < 3; j++) {
+                                isFunction[i][size - 11 + j] = 1;
+                                isFunction[size - 11 + j][i] = 1;
+                            }
+                        }
+                    }
+
+                    const streamBits = [];
+                    for (const cw of finalCodewords) {
+                        for (let b = 7; b >= 0; b--) streamBits.push((cw >>> b) & 1);
+                    }
+
+                    let bitIdx = 0;
+                    let upward = true;
+                    for (let right = size - 1; right >= 1; right -= 2) {
+                        if (right === 6) right = 5;
+                        for (let step = 0; step < size; step++) {
+                            const r = upward ? (size - 1 - step) : step;
+                            for (let dx = 0; dx < 2; dx++) {
+                                const c = right - dx;
+                                if (!isFunction[r][c]) {
+                                    const bit = bitIdx < streamBits.length ? streamBits[bitIdx++] : 0;
+                                    const masked = bit ^ (((r + c) % 2 === 0) ? 1 : 0);
+                                    modules[r][c] = masked ? 1 : -1;
+                                }
+                            }
+                        }
+                        upward = !upward;
+                    }
+
+                    const formatBits = 0x77c4;
+                    for (let i = 0; i <= 5; i++) setModule(8, i, ((formatBits >>> i) & 1) === 1, true);
+                    setModule(8, 7, ((formatBits >>> 6) & 1) === 1, true);
+                    setModule(8, 8, ((formatBits >>> 7) & 1) === 1, true);
+                    setModule(7, 8, ((formatBits >>> 8) & 1) === 1, true);
+                    for (let i = 9; i < 15; i++) setModule(14 - i, 8, ((formatBits >>> i) & 1) === 1, true);
+                    for (let i = 0; i < 8; i++) setModule(size - 1 - i, 8, ((formatBits >>> i) & 1) === 1, true);
+                    for (let i = 8; i < 15; i++) setModule(8, size - 15 + i, ((formatBits >>> i) & 1) === 1, true);
+
+                    const VERSION_BITS = { 7: 0x07c94, 8: 0x085bc, 9: 0x09a99, 10: 0x0a4d3 };
+                    if (ver >= 7 && VERSION_BITS[ver]) {
+                        const vBits = VERSION_BITS[ver];
+                        for (let i = 0; i < 18; i++) {
+                            const bit = ((vBits >>> i) & 1) === 1;
+                            const r = Math.floor(i / 3);
+                            const c = size - 11 + (i % 3);
+                            setModule(r, c, bit, true);
+                            setModule(c, r, bit, true);
+                        }
+                    }
+
+                    return { size, modules };
+                }
+
+                function drawToCanvas(canvas, text, darkColor = '#1E1E1E', lightColor = '#FFFFFF') {
+                    const { size, modules } = encode(text);
+                    const ctx = canvas.getContext('2d');
+                    const quiet = 3;
+                    const totalCells = size + quiet * 2;
+                    const cellPx = Math.floor(canvas.width / totalCells);
+                    const drawSize = cellPx * totalCells;
+                    const pad = Math.floor((canvas.width - drawSize) / 2);
+
+                    ctx.fillStyle = lightColor;
+                    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                    ctx.fillStyle = darkColor;
+                    for (let r = 0; r < size; r++) {
+                        for (let c = 0; c < size; c++) {
+                            if (modules[r][c] === 1) {
+                                ctx.fillRect(
+                                    pad + (c + quiet) * cellPx,
+                                    pad + (r + quiet) * cellPx,
+                                    cellPx,
+                                    cellPx
+                                );
+                            }
+                        }
+                    }
+                }
+
+                return { drawToCanvas };
+            })();
+
+            // -----------------------------------------------------------------
+            // PHOTO LAYOUTS & CURATED FRAMES
+            // -----------------------------------------------------------------
+            const LAYOUTS = [
+                { id: '1-shot', name: '1-Shot', shots: 1, price: 10, desc: 'Single Frame' },
+                { id: '2-shot', name: '2-Shot', shots: 2, price: 15, desc: 'Vertical Duo' },
+                { id: '2x2-grid', name: '2x2 Grid', shots: 4, price: 25, desc: '4-Photo Grid' },
+                { id: '3-shot-strip', name: '3-Shot Strip', shots: 3, price: 20, desc: 'Classic Strip' }
+            ];
+
+            const FRAMES = [
+                {
+                    id: 'receipt',
+                    name: 'RESIBOOTH Receipt',
+                    tag: 'Thermal Receipt',
+                    defaults: {
+                        header: 'RESIBOOTH',
+                        orderNo: 'NO. 0209',
+                        date: todayFormatted,
+                        caption1: 'Monoribo STUDIO • LIVE PRINT',
+                        footer: '@monoribo.studio'
+                    }
+                },
+                {
+                    id: 'newspaper',
+                    name: 'Breaking News',
+                    tag: 'Editorial Broadsheet',
+                    defaults: {
+                        header: 'BREAKING NEWS',
+                        orderNo: 'SPECIAL EDITION',
+                        date: todayFormatted,
+                        caption1: 'Monoribo STUDIO PRESS',
+                        footer: '@monoribo.studio'
+                    }
+                },
+                {
+                    id: 'chat',
+                    name: 'Chat Gallery Strip',
+                    tag: 'Super React UI',
+                    defaults: {
+                        header: 'Monoribo',
+                        orderNo: '1:22 AM',
+                        date: todayFormatted,
+                        caption1: 'Tap and hold to super react',
+                        footer: 'Reply • Save • Forward • Unsend'
+                    }
+                },
+                {
+                    id: 'boarding-pass',
+                    name: 'Boarding Pass',
+                    tag: 'Flight Ticket',
+                    defaults: {
+                        header: 'Monoribo AIR',
+                        orderNo: 'FLIGHT MRB-0209',
+                        date: todayFormatted,
+                        caption1: 'GATE 02 • SEAT 09A',
+                        footer: '@monoribo.studio'
+                    }
+                },
+                {
+                    id: 'instagram',
+                    name: 'Instagram Post',
+                    tag: 'Social Frame',
+                    defaults: {
+                        header: 'Monoribo.studio',
+                        orderNo: 'LIVE REEL',
+                        date: todayFormatted,
+                        caption1: 'Captured at Monoribo STUDIO',
+                        footer: '@monoribo.studio'
+                    }
+                },
+                {
+                    id: 'wanted',
+                    name: 'Wanted Poster',
+                    tag: 'Vintage Reward',
+                    defaults: {
+                        header: 'WANTED',
+                        orderNo: 'DEAD OR ALIVE',
+                        date: todayFormatted,
+                        caption1: '$1,000,000 REWARD • TOO GOOD LOOKING',
+                        footer: 'Monoribo STUDIO'
+                    }
+                },
+                { id: 'photoplace', name: 'Photoplace News', tag: 'Besties Newspaper', defaults: { header: 'PHOTOPLACE NEWS', orderNo: 'NEWSPAPER EDITION', date: '2026', caption1: 'BY THE BESTIES', footer: 'UNFILTERED EDITION' } },
+                { id: 'the1975', name: 'The 1975 • About You', tag: 'Vintage Music Paper', defaults: { header: 'The 1975', orderNo: 'SPECIAL EDITION', date: 'ABOUT YOU', caption1: 'BEING FUNNY IN FOREIGN LANGUAGE', footer: 'DIRTY HIT RECORDS' } },
+                { id: 'lemora', name: 'Le Mora Pix', tag: 'Chat Gallery', defaults: { header: 'Le Mora Pix', orderNo: '1:22 AM', date: todayFormatted, caption1: 'Tap and hold to super react', footer: 'Reply • Save • Forward' } },
+                { id: 'filmstrip', name: 'Black & White Film', tag: 'Four-Frame Filmstrip', defaults: { header: 'MONORIBO FILM', orderNo: 'BLACK & WHITE', date: todayFormatted, caption1: 'A MOMENT TO REMEMBER', footer: '@monoribo.studio' } },
+                { id: 'riskitall', name: 'Risk It All', tag: 'Vintage Music Newspaper', defaults: { header: 'Risk It All', orderNo: 'SNAPMANNER • SPECIAL ISSUE', date: '27 FEBRUARY 2026', caption1: 'BRUNO MARS - RISK IT ALL', footer: 'THE ROMANTIC • MUSIC ARCHIVE' } },
+                { id: 'partnercrime', name: 'Partner in Crime', tag: 'Friendship Newspaper', defaults: { header: 'PARTNER IN CRIME', orderNo: 'SELFIE TIME NEWSPAPER', date: 'SPECIAL EDITION', caption1: 'THE DUO THAT STOLE THE SPOTLIGHT', footer: 'EVERYDAY IS CHAOS NEWS' } }
+            ];
+
+            function generateSessionId() {
+                const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+                let code = '';
+                for (let i = 0; i < 6; i++) code += chars.charAt(Math.floor(Math.random() * chars.length));
+                return `MRB-${code}`;
+            }
+
+            const defaultLayout = LAYOUTS.find(l => l.id === '2x2-grid');
+            const defaultFrame = FRAMES.find(f => f.id === 'receipt');
+
+            const state = {
+                selectedLayout: defaultLayout,
+                selectedFrame: defaultFrame,
+                capturedPhotos: new Array(defaultLayout.shots).fill(null),
+                motionClips: new Array(defaultLayout.shots).fill(null),
+                timerSeconds: 3,
+                isMirrored: true,
+                facingMode: 'user',
+                activeFilter: 'bw-thermal',
+                soundEnabled: true,
+                isCapturing: false,
+                stream: null,
+                demoModeActive: false,
+                demoAnimFrame: null,
+                motionRingBuffer: [],
+                sessionId: generateSessionId(),
+                customText: { ...defaultFrame.defaults },
+                lastRenderedPng: '',
+                playbackClipIndex: 0,
+                playbackPlaying: true,
+                playbackMode: 'boomerang'
+            };
+
+            // -----------------------------------------------------------------
+            // AUDIO EFFECTS
+            // -----------------------------------------------------------------
+            let audioCtx = null;
+            function getAudioCtx() {
+                if (!audioCtx) {
+                    const Ctx = window.AudioContext || window.webkitAudioContext;
+                    if (Ctx) audioCtx = new Ctx();
+                }
+                if (audioCtx && audioCtx.state === 'suspended') {
+                    audioCtx.resume().catch(() => {});
+                }
+                return audioCtx;
+            }
+
+            function playBeep(freq = 660, duration = 0.08) {
+                if (!state.soundEnabled) return;
+                try {
+                    const ctx = getAudioCtx();
+                    if (!ctx) return;
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, ctx.currentTime);
+                    gain.gain.setValueAtTime(0.06, ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start();
+                    osc.stop(ctx.currentTime + duration);
+                } catch (_) {}
+            }
+
+            function playShutterSound() {
+                if (!state.soundEnabled) return;
+                try {
+                    const ctx = getAudioCtx();
+                    if (!ctx) return;
+                    const bufferSize = ctx.sampleRate * 0.11;
+                    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+                    const data = buffer.getChannelData(0);
+                    for (let i = 0; i < bufferSize; i++) {
+                        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.25));
+                    }
+                    const noise = ctx.createBufferSource();
+                    noise.buffer = buffer;
+                    const filter = ctx.createBiquadFilter();
+                    filter.type = 'bandpass';
+                    filter.frequency.setValueAtTime(1450, ctx.currentTime);
+                    const gain = ctx.createGain();
+                    gain.gain.setValueAtTime(0.25, ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.11);
+                    noise.connect(filter);
+                    filter.connect(gain);
+                    gain.connect(ctx.destination);
+                    noise.start();
+                } catch (_) {}
+            }
+
+            // -----------------------------------------------------------------
+            // ACCESS CODE GATE (0209)
+            // -----------------------------------------------------------------
+            function updatePinUI() {
+                const boxes = document.querySelectorAll('#pin-dots .pin-box');
+                boxes.forEach((box, i) => {
+                    box.textContent = enteredPin[i] ? '●' : '';
+                    box.classList.toggle('bg-crimson', Boolean(enteredPin[i]));
+                    box.classList.toggle('text-white', Boolean(enteredPin[i]));
+                    box.classList.toggle('bg-paper', !enteredPin[i]);
+                    box.classList.toggle('text-ink', !enteredPin[i]);
+                });
+            }
+
+            function handlePinDigit(digit) {
+                if (enteredPin.length >= 4) return;
+                enteredPin += digit;
+                playBeep(520 + enteredPin.length * 70, 0.06);
+                updatePinUI();
+                document.getElementById('pin-status-msg').textContent = 'Enter 4-digit booth access code';
+
+                if (enteredPin.length === 4) {
+                    if (enteredPin === ACCESS_CODE) {
+                        playBeep(880, 0.12);
+                        document.getElementById('passcode-gate').classList.add('hidden');
+                        document.getElementById('attract-screen').classList.remove('hidden');
+                        enteredPin = '';
+                        updatePinUI();
+                    } else {
+                        playBeep(240, 0.18);
+                        document.getElementById('pin-status-msg').innerHTML = '<span class="text-crimson">Incorrect code. Try again.</span>';
+                        setTimeout(() => {
+                            enteredPin = '';
+                            updatePinUI();
+                        }, 450);
+                    }
+                }
+            }
+
+            function lockBooth() {
+                stopCamera();
+                stopDemoPreview();
+                enteredPin = '';
+                updatePinUI();
+                document.getElementById('pin-status-msg').textContent = '4-digit booth unlock code required';
+                document.getElementById('attract-screen').classList.add('hidden');
+                document.getElementById('passcode-gate').classList.remove('hidden');
+            }
+
+            // -----------------------------------------------------------------
+            // STEP NAVIGATION
+            // -----------------------------------------------------------------
+            const step1View = document.getElementById('step-1-view');
+            const step2View = document.getElementById('step-2-view');
+            const step3View = document.getElementById('step-3-view');
+
+            function goToStep(stepNum) {
+                step1View.classList.toggle('hidden', stepNum !== 1);
+                step2View.classList.toggle('hidden', stepNum !== 2);
+                step3View.classList.toggle('hidden', stepNum !== 3);
+
+                [document.getElementById('nav-step-1'), document.getElementById('nav-step-2'), document.getElementById('nav-step-3')]
+                    .forEach((btn, idx) => {
+                        const active = (idx + 1) === stepNum;
+                        btn.classList.toggle('bg-ink', active);
+                        btn.classList.toggle('text-white', active);
+                        btn.classList.toggle('bg-creamCard', !active);
+                        btn.classList.toggle('text-ink', !active);
+                    });
+
+                if (stepNum === 1) {
+                    renderLayoutAndFrameGrids();
+                } else if (stepNum === 2) {
+                    startCamera();
+                    updateCaptureUI();
+                } else if (stepNum === 3) {
+                    state.sessionId = generateSessionId();
+                    populateEditorFields();
+                    renderQuickSwitchFrames();
+                    renderCompositeCanvas();
+                }
+
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+
+            function startKioskFromAttract() {
+                playBeep(740, 0.08);
+                document.getElementById('attract-screen').classList.add('hidden');
+                goToStep(1);
+            }
+
+            function showAttractScreen() {
+                stopCamera();
+                stopDemoPreview();
+                state.sessionId = generateSessionId();
+                const stripEl = document.getElementById('attract-receipt-strip');
+                if (stripEl) {
+                    stripEl.classList.remove('animate-feed-receipt');
+                    void stripEl.offsetWidth;
+                    stripEl.classList.add('animate-feed-receipt');
+                }
+                document.getElementById('attract-screen').classList.remove('hidden');
+            }
+
+            // -----------------------------------------------------------------
+            // STEP 1 RENDERERS
+            // -----------------------------------------------------------------
+            function buildLayoutWireframe(layoutId) {
+                if (layoutId === '1-shot') {
+                    return `<div class="h-24 w-20 mx-auto bg-white border border-ink p-1.5 flex items-center justify-center">
+                        <div class="w-full h-full border-2 border-ink bg-thermal"></div>
+                    </div>`;
+                }
+                if (layoutId === '2-shot') {
+                    return `<div class="h-24 w-20 mx-auto bg-white border border-ink p-1.5 grid grid-rows-2 gap-1">
+                        <div class="border-2 border-ink bg-thermal"></div>
+                        <div class="border-2 border-ink bg-thermal"></div>
+                    </div>`;
+                }
+                if (layoutId === '2x2-grid') {
+                    return `<div class="h-24 w-20 mx-auto bg-white border border-ink p-1.5 grid grid-cols-2 grid-rows-2 gap-1">
+                        <div class="border-2 border-ink bg-thermal"></div>
+                        <div class="border-2 border-ink bg-thermal"></div>
+                        <div class="border-2 border-ink bg-thermal"></div>
+                        <div class="border-2 border-ink bg-thermal"></div>
+                    </div>`;
+                }
+                return `<div class="h-24 w-20 mx-auto bg-white border border-ink p-1.5 grid grid-rows-3 gap-1">
+                    <div class="border-2 border-ink bg-thermal"></div>
+                    <div class="border-2 border-ink bg-thermal"></div>
+                    <div class="border-2 border-ink bg-thermal"></div>
+                </div>`;
+            }
+
+            function syncLabels() {
+                const l = state.selectedLayout;
+                const f = state.selectedFrame;
+                document.getElementById('step1-cta-label').innerHTML =
+                    `OPEN CAMERA (${l.name.toUpperCase()} • ₱${l.price}) &rarr;`;
+                document.getElementById('active-template-title').textContent =
+                    `${l.name} + ${f.name}`;
+                document.getElementById('summary-frame-name').textContent = f.name;
+                document.getElementById('summary-shot-count').textContent =
+                    `${l.name} • ${l.shots} ${l.shots === 1 ? 'Shot' : 'Shots'}`;
+                document.getElementById('summary-amount-due').textContent = `₱${l.price}`;
+                document.getElementById('proof-rate-tag').textContent = `${l.name.toUpperCase()} • ₱${l.price}`;
+            }
+
+            function renderLayoutAndFrameGrids() {
+                const layoutContainer = document.getElementById('layout-grid-container');
+                const frameContainer = document.getElementById('frame-grid-container');
+                layoutContainer.innerHTML = '';
+                frameContainer.innerHTML = '';
+
+                LAYOUTS.forEach(lay => {
+                    const selected = state.selectedLayout.id === lay.id;
+                    const card = document.createElement('div');
+                    card.className = `bg-creamCard text-ink rounded-2xl p-3.5 cursor-pointer transition-all shadow-kiosk-card select-none ${
+                        selected ? 'ring-4 ring-white border-2 border-ink scale-[1.02]' : 'border-2 border-transparent hover:scale-[1.01]'
+                    }`;
+                    card.innerHTML = `
+                        <div class="flex items-center justify-between mb-2 font-mono text-[10px] font-bold">
+                            <span class="bg-crimson text-white px-2 py-0.5 rounded-md">₱${lay.price}</span>
+                            <span>${lay.shots} ${lay.shots === 1 ? 'SHOT' : 'SHOTS'}</span>
+                        </div>
+                        ${buildLayoutWireframe(lay.id)}
+                        <div class="text-center mt-2.5 pt-2 border-t border-[#DCD6CA]">
+                            <div class="font-serif font-black text-sm text-ink">${lay.name}</div>
+                            <div class="font-mono text-[10px] text-[#6E655B]">${lay.desc}</div>
+                        </div>
+                    `;
+                    card.addEventListener('click', () => {
+                        playBeep(580, 0.05);
+                        state.selectedLayout = lay;
+                        state.capturedPhotos = new Array(lay.shots).fill(null);
+                        state.motionClips = new Array(lay.shots).fill(null);
+                        syncLabels();
+                        renderLayoutAndFrameGrids();
+                    });
+                    layoutContainer.appendChild(card);
+                });
+
+                FRAMES.forEach(frm => {
+                    const selected = state.selectedFrame.id === frm.id;
+                    const card = document.createElement('div');
+                    card.className = `bg-creamCard text-ink rounded-2xl p-3 cursor-pointer transition-all shadow-kiosk-card select-none flex flex-col justify-between ${
+                        selected ? 'ring-4 ring-white border-2 border-ink scale-[1.02]' : 'border-2 border-transparent hover:scale-[1.01]'
+                    }`;
+                    card.innerHTML = `
+                        <div class="h-16 bg-paper border border-ink rounded-xl flex flex-col items-center justify-center px-2 text-center">
+                            <span class="font-serif font-black text-[11px] leading-tight text-ink">${frm.name}</span>
+                        </div>
+                        <div class="text-center mt-2">
+                            <div class="font-sans font-extrabold text-xs text-ink leading-tight">${frm.name}</div>
+                            <div class="font-mono text-[9px] text-[#6E655B] mt-0.5">${frm.tag}</div>
+                        </div>
+                    `;
+                    card.addEventListener('click', () => {
+                        playBeep(640, 0.05);
+                        state.selectedFrame = frm;
+                        state.customText = { ...frm.defaults };
+                        syncLabels();
+                        renderLayoutAndFrameGrids();
+                    });
+                    frameContainer.appendChild(card);
+                });
+
+                syncLabels();
+            }
+
+            // -----------------------------------------------------------------
+            // CAMERA, DEMO VIEWFINDER & MOTION BUFFER
+            // -----------------------------------------------------------------
+            const videoEl = document.getElementById('camera-video');
+            const demoCanvasEl = document.getElementById('demo-preview-canvas');
+            const fallbackEl = document.getElementById('camera-fallback');
+
+            const sampleCanvas = document.createElement('canvas');
+            sampleCanvas.width = 360;
+            sampleCanvas.height = 270;
+            const sampleCtx = sampleCanvas.getContext('2d');
+
+            function pushMotionSnapshot() {
+                if (state.demoModeActive) {
+                    sampleCtx.drawImage(demoCanvasEl, 0, 0, sampleCanvas.width, sampleCanvas.height);
+                } else if (state.stream && videoEl.videoWidth > 0) {
+                    sampleCtx.save();
+                    if (state.isMirrored) {
+                        sampleCtx.translate(sampleCanvas.width, 0);
+                        sampleCtx.scale(-1, 1);
+                    }
+                    sampleCtx.drawImage(videoEl, 0, 0, sampleCanvas.width, sampleCanvas.height);
+                    sampleCtx.restore();
+                } else {
+                    return;
+                }
+                state.motionRingBuffer.push(sampleCanvas.toDataURL('image/jpeg', 0.72));
+                if (state.motionRingBuffer.length > 10) {
+                    state.motionRingBuffer.shift();
+                }
+            }
+
+            setInterval(() => {
+                if (document.getElementById('step-2-view') && !document.getElementById('step-2-view').classList.contains('hidden')) {
+                    pushMotionSnapshot();
+                }
+            }, 140);
+
+            async function startCamera() {
+                stopDemoPreview();
+                if (state.stream && state.stream.active) {
+                    fallbackEl.classList.add('hidden');
+                    videoEl.classList.remove('hidden');
+                    try { await videoEl.play(); } catch (_) {}
+                    return;
+                }
+
+                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                    fallbackEl.classList.remove('hidden');
+                    return;
+                }
+
+                try {
+                    const stream = await navigator.mediaDevices.getUserMedia({
+                        video: { width: { ideal: 1280 }, height: { ideal: 960 }, facingMode: state.facingMode },
+                        audio: false
+                    });
+                    state.stream = stream;
+                    videoEl.srcObject = stream;
+                    videoEl.classList.remove('hidden');
+                    demoCanvasEl.classList.add('hidden');
+                    fallbackEl.classList.add('hidden');
+                    await videoEl.play();
+                } catch (_) {
+                    fallbackEl.classList.remove('hidden');
+                }
+            }
+
+            function stopCamera() {
+                if (state.stream) {
+                    state.stream.getTracks().forEach(t => t.stop());
+                    state.stream = null;
+                    videoEl.srcObject = null;
+                }
+            }
+
+            function startDemoPreview() {
+                stopCamera();
+                state.demoModeActive = true;
+                fallbackEl.classList.add('hidden');
+                videoEl.classList.add('hidden');
+                demoCanvasEl.classList.remove('hidden');
+                demoCanvasEl.width = 800;
+                demoCanvasEl.height = 600;
+                const dCtx = demoCanvasEl.getContext('2d');
+                let tick = 0;
+
+                function drawFrame() {
+                    if (!state.demoModeActive) return;
+                    tick += 0.04;
+                    const w = demoCanvasEl.width;
+                    const h = demoCanvasEl.height;
+
+                    dCtx.fillStyle = '#F3EFE6';
+                    dCtx.fillRect(0, 0, w, h);
+
+                    dCtx.strokeStyle = '#8B1E24';
+                    dCtx.lineWidth = 6;
+                    dCtx.strokeRect(28, 28, w - 56, h - 56);
+
+                    const sway = Math.sin(tick) * 18;
+                    const bob = Math.cos(tick * 2) * 8;
+
+                    dCtx.save();
+                    dCtx.translate(w / 2 + sway, h / 2 - 10 + bob);
+                    dCtx.fillStyle = '#8B1E24';
+                    dCtx.beginPath();
+                    dCtx.roundRect(-95, -48, 190, 104, 16);
+                    dCtx.fill();
+
+                    dCtx.beginPath();
+                    dCtx.arc(0, 6, 38, 0, Math.PI * 2);
+                    dCtx.fillStyle = '#F3EFE6';
+                    dCtx.fill();
+
+                    dCtx.beginPath();
+                    dCtx.arc(0, 6, 22, 0, Math.PI * 2);
+                    dCtx.fillStyle = '#1E1E1E';
+                    dCtx.fill();
+                    dCtx.restore();
+
+                    dCtx.fillStyle = '#1E1E1E';
+                    dCtx.textAlign = 'center';
+                    dCtx.font = '900 28px "Playfair Display", serif';
+                    dCtx.fillText('Monoribo STUDIO MOTION PREVIEW', w / 2, h - 95);
+                    dCtx.font = 'bold 14px "Courier Prime", monospace';
+                    dCtx.fillText(`${todayFormatted} • LIVE LOOP`, w / 2, h - 65);
+
+                    state.demoAnimFrame = requestAnimationFrame(drawFrame);
+                }
+                drawFrame();
+            }
+
+            function stopDemoPreview() {
+                state.demoModeActive = false;
+                if (state.demoAnimFrame) {
+                    cancelAnimationFrame(state.demoAnimFrame);
+                    state.demoAnimFrame = null;
+                }
+            }
+
+            function applyFilterToCtx(ctx, w, h) {
+                if (state.activeFilter === 'dither') {
+                    const imgData = ctx.getImageData(0, 0, w, h);
+                    const d = imgData.data;
+                    const bayer = [
+                        [ 15, 135,  45, 165],
+                        [195,  75, 225, 105],
+                        [ 60, 180,  30, 150],
+                        [240, 120, 210,  90]
+                    ];
+                    for (let y = 0; y < h; y++) {
+                        for (let x = 0; x < w; x++) {
+                            const idx = (y * w + x) * 4;
+                            const lum = d[idx] * 0.299 + d[idx + 1] * 0.587 + d[idx + 2] * 0.114;
+                            const val = lum > bayer[y % 4][x % 4] ? 252 : 20;
+                            d[idx] = d[idx + 1] = d[idx + 2] = val;
+                        }
+                    }
+                    ctx.putImageData(imgData, 0, 0);
+                }
+            }
+
+            function snapFrameFromVideo() {
+                pushMotionSnapshot();
+                const offCanvas = document.createElement('canvas');
+                const isDemo = state.demoModeActive;
+                const vw = isDemo ? demoCanvasEl.width : (videoEl.videoWidth || 960);
+                const vh = isDemo ? demoCanvasEl.height : (videoEl.videoHeight || 720);
+                offCanvas.width = vw;
+                offCanvas.height = vh;
+                const ctx = offCanvas.getContext('2d');
+
+                if (state.isMirrored && !isDemo) {
+                    ctx.translate(vw, 0);
+                    ctx.scale(-1, 1);
+                }
+
+                if (state.activeFilter === 'bw-thermal') ctx.filter = 'grayscale(100%) contrast(155%) brightness(105%)';
+                else if (state.activeFilter === 'dither') ctx.filter = 'grayscale(100%) contrast(195%) brightness(104%)';
+                else if (state.activeFilter === 'noir') ctx.filter = 'grayscale(100%) contrast(255%) brightness(95%)';
+                else if (state.activeFilter === 'sepia-archival') ctx.filter = 'sepia(65%) grayscale(35%) contrast(140%) brightness(102%)';
+                else ctx.filter = 'none';
+
+                if (isDemo) ctx.drawImage(demoCanvasEl, 0, 0, vw, vh);
+                else ctx.drawImage(videoEl, 0, 0, vw, vh);
+
+                ctx.setTransform(1, 0, 0, 1, 0, 0);
+                ctx.filter = 'none';
+                applyFilterToCtx(ctx, vw, vh);
+
+                const stillUrl = offCanvas.toDataURL('image/png');
+                const clipFrames = state.motionRingBuffer.length >= 3
+                    ? [...state.motionRingBuffer.slice(-6), stillUrl]
+                    : [stillUrl];
+
+                return { stillUrl, clipFrames };
+            }
+
+            function triggerFlashAndShutter() {
+                playShutterSound();
+                const flash = document.getElementById('flash-overlay');
+                flash.classList.remove('animate-flash');
+                void flash.offsetWidth;
+                flash.classList.add('animate-flash');
+            }
+
+            function runCountdown(seconds, promptText) {
+                return new Promise(resolve => {
+                    const overlay = document.getElementById('countdown-overlay');
+                    const numEl = document.getElementById('countdown-number');
+                    const promptEl = document.getElementById('countdown-prompt');
+                    if (seconds <= 0) {
+                        resolve();
+                        return;
+                    }
+                    promptEl.textContent = promptText;
+                    overlay.classList.remove('hidden');
+                    let rem = seconds;
+                    numEl.textContent = rem;
+                    playBeep(580, 0.08);
+
+                    const timer = setInterval(() => {
+                        rem--;
+                        if (rem > 0) {
+                            numEl.textContent = rem;
+                            playBeep(580, 0.08);
+                        } else {
+                            clearInterval(timer);
+                            numEl.textContent = 'SNAP!';
+                            playBeep(880, 0.12);
+                            setTimeout(() => {
+                                overlay.classList.add('hidden');
+                                resolve();
+                            }, 200);
+                        }
+                    }, 900);
+                });
+            }
+
+            async function runBoothSequence(singleSlotIdx = null) {
+                if (state.isCapturing) return;
+                if (!state.stream && !state.demoModeActive) startDemoPreview();
+
+                state.isCapturing = true;
+                const btn = document.getElementById('start-sequence-btn');
+                btn.disabled = true;
+                btn.classList.add('opacity-60');
+
+                const total = state.selectedLayout.shots;
+                const indices = singleSlotIdx !== null ? [singleSlotIdx] : Array.from({ length: total }, (_, i) => i);
+
+                for (let i = 0; i < indices.length; i++) {
+                    const slotIdx = indices[i];
+                    document.getElementById('live-shot-counter-hud').textContent = `SHOT ${slotIdx + 1} OF ${total}`;
+                    await runCountdown(state.timerSeconds, `SHOT ${slotIdx + 1} OF ${total}`);
+                    triggerFlashAndShutter();
+                    const { stillUrl, clipFrames } = snapFrameFromVideo();
+                    state.capturedPhotos[slotIdx] = stillUrl;
+                    state.motionClips[slotIdx] = clipFrames;
+                    updateCaptureUI();
+
+                    if (i < indices.length - 1) await new Promise(r => setTimeout(r, 700));
+                }
+
+                state.isCapturing = false;
+                btn.disabled = false;
+                btn.classList.remove('opacity-60');
+                updateCaptureUI();
+
+                if (state.capturedPhotos.every(Boolean)) {
+                    setTimeout(() => goToStep(3), 600);
+                }
+            }
+
+            function updateCaptureUI() {
+                const total = state.selectedLayout.shots;
+                const count = state.capturedPhotos.filter(Boolean).length;
+                document.getElementById('shot-progress-badge').textContent = `${count} / ${total}`;
+                document.getElementById('live-shot-counter-hud').textContent =
+                    count < total ? `READY FOR SHOT ${count + 1}` : `ALL ${total} SHOTS READY`;
+                document.getElementById('shutter-btn-label').textContent =
+                    count === total ? `RETAKE ALL (${total} SHOTS)` : `START SESSION (${total} SHOTS)`;
+                document.getElementById('proceed-to-print-btn').classList.toggle('hidden', count < total);
+
+                const listEl = document.getElementById('captured-slots-list');
+                listEl.innerHTML = '';
+
+                for (let i = 0; i < total; i++) {
+                    const photo = state.capturedPhotos[i];
+                    const row = document.createElement('div');
+                    row.className = 'bg-paper border-2 border-ink rounded-xl p-2.5 flex items-center gap-3';
+                    if (photo) {
+                        row.innerHTML = `
+                            <img src="${photo}" alt="Shot ${i + 1}" class="w-20 h-16 object-cover rounded-lg border border-ink bg-thermal">
+                            <div class="flex-1 font-mono">
+                                <div class="text-xs font-bold">SHOT 0${i + 1}</div>
+                                <div class="text-[10px] text-crimson font-bold">● STILL + MOTION</div>
+                            </div>
+                            <button type="button" data-retake="${i}" class="retake-single-btn bg-creamCard hover:bg-thermal border-2 border-ink px-3 py-2 rounded-xl font-mono text-xs font-bold uppercase">
+                                Retake
+                            </button>
+                        `;
+                    } else {
+                        row.innerHTML = `
+                            <div class="w-20 h-16 rounded-lg border border-dashed border-ink bg-creamCard flex items-center justify-center font-mono text-xs text-[#6E655B]">0${i + 1}</div>
+                            <div class="flex-1 font-mono">
+                                <div class="text-xs font-bold text-[#6E655B]">SHOT 0${i + 1}</div>
+                                <div class="text-[10px] text-[#8E857B]">Pending</div>
+                            </div>
+                        `;
+                    }
+                    listEl.appendChild(row);
+                }
+
+                document.querySelectorAll('.retake-single-btn').forEach(btn => {
+                    btn.addEventListener('click', () => runBoothSequence(parseInt(btn.getAttribute('data-retake'), 10)));
+                });
+            }
+
+            function handleFileUpload(files) {
+                if (!files || !files.length) return;
+                const total = state.selectedLayout.shots;
+                let idx = 0;
+                for (let slot = 0; slot < total && idx < files.length; slot++) {
+                    const file = files[idx++];
+                    const reader = new FileReader();
+                    reader.onload = (ev) => {
+                        const img = new Image();
+                        img.onload = () => {
+                            const c = document.createElement('canvas');
+                            c.width = img.width;
+                            c.height = img.height;
+                            const ctx = c.getContext('2d');
+                            if (state.activeFilter === 'bw-thermal') ctx.filter = 'grayscale(100%) contrast(155%) brightness(105%)';
+                            else if (state.activeFilter === 'dither') ctx.filter = 'grayscale(100%) contrast(195%) brightness(104%)';
+                            else if (state.activeFilter === 'noir') ctx.filter = 'grayscale(100%) contrast(255%) brightness(95%)';
+                            else if (state.activeFilter === 'sepia-archival') ctx.filter = 'sepia(65%) grayscale(35%) contrast(140%) brightness(102%)';
+                            ctx.drawImage(img, 0, 0);
+                            ctx.filter = 'none';
+                            applyFilterToCtx(ctx, c.width, c.height);
+                            const url = c.toDataURL('image/png');
+                            state.capturedPhotos[slot] = url;
+                            state.motionClips[slot] = [url];
+                            updateCaptureUI();
+                            if (state.capturedPhotos.every(Boolean)) setTimeout(() => goToStep(3), 400);
+                        };
+                        img.src = ev.target.result;
+                    };
+                    reader.readAsDataURL(file);
+                }
+            }
+
+            // -----------------------------------------------------------------
+            // CANVAS FRAME COMPOSITOR (WITH VISUAL PLAYBACK QR EMBEDDED)
+            // -----------------------------------------------------------------
+            function populateEditorFields() {
+                document.getElementById('summary-session-id').textContent = `SESSION #${state.sessionId}`;
+                document.getElementById('custom-header-input').value = state.customText.header || '';
+                document.getElementById('custom-order-input').value = state.customText.orderNo || '';
+                document.getElementById('custom-date-input').value = state.customText.date || '';
+                document.getElementById('custom-caption1-input').value = state.customText.caption1 || '';
+                document.getElementById('custom-footer-input').value = state.customText.footer || '';
+            }
+
+            function renderQuickSwitchFrames() {
+                const container = document.getElementById('quick-switch-frames');
+                container.innerHTML = '';
+                FRAMES.forEach(frm => {
+                    const active = frm.id === state.selectedFrame.id;
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = `px-2.5 py-2 rounded-xl border-2 border-ink font-bold text-left truncate transition-colors ${
+                        active ? 'bg-crimson text-white' : 'bg-paper hover:bg-thermal text-ink'
+                    }`;
+                    btn.textContent = frm.name;
+                    btn.addEventListener('click', () => {
+                        state.selectedFrame = frm;
+                        state.customText = { ...frm.defaults };
+                        syncLabels();
+                        populateEditorFields();
+                        renderQuickSwitchFrames();
+                        renderCompositeCanvas();
+                    });
+                    container.appendChild(btn);
+                });
+            }
+
+            function loadImageEl(src) {
+                return new Promise(resolve => {
+                    if (!src) return resolve(null);
+                    const img = new Image();
+                    img.onload = () => resolve(img);
+                    img.onerror = () => resolve(null);
+                    img.src = src;
+                });
+            }
+
+            function drawCover(ctx, img, x, y, w, h) {
+                if (!img) {
+                    ctx.fillStyle = '#EAE4D8';
+                    ctx.fillRect(x, y, w, h);
+                    ctx.strokeStyle = '#1E1E1E';
+                    ctx.strokeRect(x, y, w, h);
+                    return;
+                }
+                const rImg = img.width / img.height;
+                const rBox = w / h;
+                let sx = 0, sy = 0, sw = img.width, sh = img.height;
+                if (rImg > rBox) {
+                    sw = img.height * rBox;
+                    sx = (img.width - sw) / 2;
+                } else {
+                    sh = img.width / rBox;
+                    sy = (img.height - sh) / 2;
+                }
+                ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
+            }
+
+            function getPlaybackUrl() {
+                const base = window.location.href.split('#')[0];
+                return `${base}#playback=${encodeURIComponent(state.sessionId)}`;
+            }
+
+            function buildPlaybackQrCanvas() {
+                const c = document.createElement('canvas');
+                c.width = 160;
+                c.height = 160;
+                QRGenerator.drawToCanvas(c, getPlaybackUrl(), '#1E1E1E', '#FFFFFF');
+                return c;
+            }
+
+            function drawPhotoGrid(ctx, imgs, layoutId, x, y, w, h) {
+                const gap = 14;
+                if (layoutId === '1-shot') {
+                    drawCover(ctx, imgs[0], x, y, w, h);
+                    ctx.strokeRect(x, y, w, h);
+                } else if (layoutId === '2-shot') {
+                    const cellH = (h - gap) / 2;
+                    for (let i = 0; i < 2; i++) {
+                        drawCover(ctx, imgs[i], x, y + i * (cellH + gap), w, cellH);
+                        ctx.strokeRect(x, y + i * (cellH + gap), w, cellH);
+                    }
+                } else if (layoutId === '3-shot-strip') {
+                    const cellH = (h - gap * 2) / 3;
+                    for (let i = 0; i < 3; i++) {
+                        drawCover(ctx, imgs[i], x, y + i * (cellH + gap), w, cellH);
+                        ctx.strokeRect(x, y + i * (cellH + gap), w, cellH);
+                    }
+                } else {
+                    const cellW = (w - gap) / 2;
+                    const cellH = (h - gap) / 2;
+                    for (let i = 0; i < 4; i++) {
+                        const col = i % 2;
+                        const row = Math.floor(i / 2);
+                        const cx = x + col * (cellW + gap);
+                        const cy = y + row * (cellH + gap);
+                        drawCover(ctx, imgs[i], cx, cy, cellW, cellH);
+                        ctx.strokeRect(cx, cy, cellW, cellH);
+                    }
+                }
+            }
+
+            async function renderCompositeCanvas() {
+                const frame = state.selectedFrame;
+                const layout = state.selectedLayout;
+                const txt = state.customText;
+                const canvas = document.getElementById('composite-canvas');
+                const W = 800;
+                const H = 1220;
+                canvas.width = W;
+                canvas.height = H;
+                const ctx = canvas.getContext('2d');
+
+                const imgs = await Promise.all(state.capturedPhotos.map(loadImageEl));
+                const qrMini = buildPlaybackQrCanvas();
+
+                ctx.fillStyle = '#FAF8F3';
+                ctx.fillRect(0, 0, W, H);
+                ctx.fillStyle = '#1E1E1E';
+                ctx.strokeStyle = '#1E1E1E';
+                ctx.lineWidth = 3;
+
+                const pad = 44;
+                const innerW = W - pad * 2;
+
+                if (['photoplace','the1975','lemora','filmstrip','riskitall','partnercrime'].includes(frame.id)) {
+                    // Six new customer frames. Photos are drawn directly into clean slots;
+                    // the sample people in the reference screenshots are not baked in.
+                    const serif = '"Playfair Display", Georgia, serif';
+                    const sans = 'Arial, sans-serif';
+                    const mono = '"Courier Prime", monospace';
+                    ctx.fillStyle = frame.id === 'lemora' ? '#FBFAF8' : '#F3F0E9';
+                    ctx.fillRect(0, 0, W, H);
+                    ctx.fillStyle = '#171717'; ctx.strokeStyle = '#171717'; ctx.lineWidth = 3;
+                    const line = (y, width=3) => { ctx.lineWidth=width; ctx.beginPath(); ctx.moveTo(42,y); ctx.lineTo(W-42,y); ctx.stroke(); };
+                    const slot = (i,x,y,w,h) => { ctx.save(); ctx.fillStyle='#D9D7D2'; ctx.fillRect(x,y,w,h); drawCover(ctx,imgs[i],x,y,w,h); ctx.lineWidth=2; ctx.strokeStyle='#F8F6F1'; ctx.strokeRect(x,y,w,h); ctx.restore(); };
+                    const label = (value,x,y,size=16,align='left',font=mono) => { ctx.font=`bold ${size}px ${font}`; ctx.textAlign=align; ctx.fillStyle='#171717'; ctx.fillText(value,x,y); };
+                    if (frame.id === 'photoplace') {
+                        line(38,6); line(48,2); label('PHOTOPLACE NEWS',44,112,62,'left',serif); line(134,3);
+                        label(txt.orderNo || 'NEWSPAPER EDITION',62,163,14); label('PHOTOPLACE INDONESIA',400,163,14,'center'); label(txt.date||'2026',738,163,14,'right'); line(185,3);
+                        slot(0,48,208,356,430); slot(1,418,208,334,202); slot(2,418,430,334,208);
+                        label(txt.caption1||'BY THE BESTIES',48,720,62,'left',serif); label(txt.footer||'UNFILTERED EDITION',750,754,19,'right',serif); line(780,5);
+                        ctx.font=`22px ${serif}`; ctx.textAlign='left'; ctx.fillStyle='#252525';
+                        ['We laughed. A lot. Probably too loud,','probably for no reason. Every random','moment became a core memory.'].forEach((t,i)=>ctx.fillText(t,48,835+i*34));
+                        ctx.fillStyle='#777'; ctx.fillRect(470,805,282,150); ctx.fillStyle='#fff'; ctx.font=`20px ${serif}`; ctx.fillText('“Friendship that understands',490,850); ctx.fillText('the assignment.”',490,882); line(1000,4); label('PHOTOPLACE INDONESIA',48,1040,16); label('PAGE 01',752,1040,16,'right');
+                    } else if (frame.id === 'the1975') {
+                        label('SPECIAL EDITION',42,54,17); label(txt.header||'The 1975',400,112,76,'center',serif); label('DAILY REPORT',758,54,17,'right'); line(142,2);
+                        label(txt.orderNo||'DIRTY HIT RECORDS',42,178,14); label(txt.caption1||'BEING FUNNY IN FOREIGN LANGUAGE',400,178,14,'center'); label(txt.date||'ABOUT YOU',758,178,14,'right'); line(202,2);
+                        label('ABOUT YOU',400,300,76,'center',serif);
+                        slot(0,112,340,576,300); slot(1,112,652,576,220); slot(2,112,884,576,220);
+                        label('“A MOMENT THAT FEELS LIKE A SONG”',400,1160,18,'center',serif);
+                    } else if (frame.id === 'lemora') {
+                        for(let i=0;i<4;i++){ const x=48+(i%2)*356, y=70+Math.floor(i/2)*390; ctx.fillStyle='#F0EDF0'; ctx.beginPath(); ctx.roundRect(x,y,330,350,18); ctx.fill(); label('♡  ◌  🎀  ◎  +',x+165,y+30,17,'center',sans); slot(i,x+10,y+48,310,286); }
+                        label(txt.header||'Le Mora Pix',58,900,48,'left',serif); label(txt.orderNo||'1:22 AM',740,900,17,'right',mono); label(txt.footer||'Reply • Save • Forward',58,940,16,'left',mono); ctx.drawImage(qrMini,610,970,140,140); label('PLAYBACK QR',680,1135,13,'center',mono);
+                    } else if (frame.id === 'filmstrip') {
+                        ctx.fillStyle='#BEBEBE'; ctx.fillRect(0,0,W,H); ctx.fillStyle='#050505'; ctx.fillRect(116,28,568,1164);
+                        for(let i=0;i<4;i++){ const y=70+i*278; ctx.fillStyle='#F0F0F0'; ctx.fillRect(150,y,500,252); slot(i,160,y+10,480,232); }
+                        label('MONORIBO • 04 FRAMES',400,1220,16,'center',mono);
+                    } else if (frame.id === 'riskitall') {
+                        label('SNAPMANNER',400,54,25,'center',serif); label(txt.orderNo||'SPECIAL ISSUE',750,54,15,'right'); line(76,2);
+                        label(txt.header||'Risk It All',400,170,82,'center','cursive'); line(196,2); label(txt.date||'27 FEBRUARY 2026',400,222,15,'center');
+                        slot(0,48,250,704,460); line(735,3); label(txt.caption1||'BRUNO MARS - RISK IT ALL',48,780,28,'left',serif);
+                        slot(1,48,812,330,260); slot(2,394,812,358,260); label(txt.footer||'THE ROMANTIC • MUSIC ARCHIVE',400,1135,16,'center',serif);
+                    } else if (frame.id === 'partnercrime') {
+                        label('SELFIE TIME NEWSPAPER',44,48,18); label(txt.date||'SPECIAL EDITION',756,48,18,'right'); line(64,2);
+                        label(txt.header||'PARTNER IN CRIME',400,154,66,'center',sans); line(178,2);
+                        label(txt.caption1||'THE DUO THAT STOLE THE SPOTLIGHT',48,240,34,'left',sans);
+                        slot(0,330,270,422,440); slot(1,48,270,260,300); slot(2,48,590,260,300); slot(3,330,730,422,250);
+                        ctx.font=`19px ${serif}`; ctx.fillStyle='#222'; ctx.textAlign='left'; ['Not every friendship starts perfectly,','some begin with random conversations,','awkward laughs, and core memories.'].forEach((t,i)=>ctx.fillText(t,48,955+i*30)); line(1080,3); label(txt.footer||'EVERYDAY IS CHAOS NEWS',48,1125,17);
+                    }
+                } else if (frame.id === 'newspaper') {
+                    ctx.textAlign = 'center';
+                    ctx.font = '900 56px "Playfair Display", serif';
+                    ctx.fillText((txt.header || 'BREAKING NEWS').toUpperCase(), W / 2, 92);
+
+                    ctx.beginPath();
+                    ctx.moveTo(pad, 112); ctx.lineTo(W - pad, 112);
+                    ctx.moveTo(pad, 144); ctx.lineTo(W - pad, 144);
+                    ctx.stroke();
+
+                    ctx.font = 'bold 13px "Courier Prime", monospace';
+                    ctx.textAlign = 'left';
+                    ctx.fillText(txt.orderNo || 'SPECIAL EDITION', pad, 132);
+                    ctx.textAlign = 'center';
+                    ctx.fillText('Monoribo STUDIO', W / 2, 132);
+                    ctx.textAlign = 'right';
+                    ctx.fillText(txt.date || todayFormatted, W - pad, 132);
+
+                    drawPhotoGrid(ctx, imgs, layout.id, pad, 166, innerW, 740);
+
+                    ctx.textAlign = 'center';
+                    ctx.font = '900 32px "Playfair Display", serif';
+                    ctx.fillText(txt.caption1 || 'Monoribo STUDIO PRESS', W / 2, 954);
+
+                    ctx.drawImage(qrMini, pad, 982, 136, 136);
+                    ctx.strokeRect(pad, 982, 136, 136);
+
+                    ctx.textAlign = 'left';
+                    ctx.font = 'bold 15px "Courier Prime", monospace';
+                    ctx.fillText('SCAN FOR VISUAL PLAYBACK', pad + 156, 1020);
+                    ctx.font = '13px "Courier Prime", monospace';
+                    ctx.fillText(`SESSION: ${state.sessionId} • ₱${layout.price}`, pad + 156, 1048);
+                    ctx.fillText(txt.footer || '@monoribo.studio', pad + 156, 1076);
+
+                } else if (frame.id === 'chat') {
+                    ctx.fillStyle = '#FFFFFF';
+                    ctx.fillRect(0, 0, W, H);
+                    ctx.fillStyle = '#1E1E1E';
+
+                    ctx.strokeStyle = '#D4D0C8';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.roundRect(pad + 16, 36, innerW - 32, 96, 48);
+                    ctx.stroke();
+
+                    ctx.textAlign = 'center';
+                    ctx.fillStyle = '#6E655B';
+                    ctx.font = '16px "Inter", sans-serif';
+                    ctx.fillText(txt.caption1 || 'Tap and hold to super react', W / 2, 66);
+                    ctx.fillStyle = '#1E1E1E';
+                    ctx.font = 'bold 28px "Inter", sans-serif';
+                    ctx.fillText('♥    ○    ⋈    ◎    ◉    +', W / 2, 110);
+
+                    ctx.strokeStyle = '#1E1E1E';
+                    ctx.lineWidth = 3;
+                    drawPhotoGrid(ctx, imgs, layout.id, pad + 16, 152, innerW - 32, 760);
+
+                    ctx.textAlign = 'left';
+                    ctx.font = 'bold 34px "Playfair Display", serif';
+                    ctx.fillText(txt.header || 'Monoribo', pad + 16, 975);
+                    ctx.font = '14px "Courier Prime", monospace';
+                    ctx.fillText(`${txt.orderNo || '1:22 AM'} • ${txt.footer || 'Reply • Save • Forward'}`, pad + 16, 1005);
+
+                    ctx.drawImage(qrMini, W - pad - 152, 935, 136, 136);
+                    ctx.strokeRect(W - pad - 152, 935, 136, 136);
+                    ctx.font = 'bold 11px "Courier Prime", monospace';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('PLAYBACK QR', W - pad - 84, 1090);
+
+                } else if (frame.id === 'boarding-pass') {
+                    ctx.fillStyle = '#1E1E1E';
+                    ctx.fillRect(pad, 36, innerW, 64);
+                    ctx.fillStyle = '#FFFFFF';
+                    ctx.font = '900 32px "Inter", sans-serif';
+                    ctx.textAlign = 'left';
+                    ctx.fillText((txt.header || 'Monoribo AIR').toUpperCase(), pad + 20, 78);
+                    ctx.textAlign = 'right';
+                    ctx.font = 'bold 16px "Courier Prime", monospace';
+                    ctx.fillText('BOARDING PASS', W - pad - 20, 78);
+
+                    ctx.fillStyle = '#1E1E1E';
+                    ctx.font = 'bold 15px "Courier Prime", monospace';
+                    ctx.textAlign = 'left';
+                    ctx.fillText(`${txt.orderNo || 'FLIGHT MRB-0209'} • ${state.sessionId}`, pad, 134);
+                    ctx.textAlign = 'right';
+                    ctx.fillText(`${txt.date || todayFormatted} • ₱${layout.price}`, W - pad, 134);
+
+                    ctx.setLineDash([8, 6]);
+                    ctx.beginPath();
+                    ctx.moveTo(pad, 154); ctx.lineTo(W - pad, 154);
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+
+                    drawPhotoGrid(ctx, imgs, layout.id, pad, 174, innerW, 745);
+
+                    ctx.textAlign = 'left';
+                    ctx.font = '900 26px "Inter", sans-serif';
+                    ctx.fillText(txt.caption1 || 'GATE 02 • SEAT 09A', pad, 970);
+                    ctx.font = '14px "Courier Prime", monospace';
+                    ctx.fillText(txt.footer || '@monoribo.studio', pad, 1002);
+
+                    ctx.drawImage(qrMini, W - pad - 140, 938, 140, 140);
+                    ctx.strokeRect(W - pad - 140, 938, 140, 140);
+
+                } else if (frame.id === 'instagram') {
+                    ctx.fillStyle = '#FFFFFF';
+                    ctx.fillRect(0, 0, W, H);
+                    ctx.fillStyle = '#1E1E1E';
+
+                    ctx.beginPath();
+                    ctx.arc(pad + 26, 72, 24, 0, Math.PI * 2);
+                    ctx.stroke();
+                    ctx.textAlign = 'left';
+                    ctx.font = 'bold 24px "Playfair Display", serif';
+                    ctx.fillText(txt.header || 'Monoribo.studio', pad + 62, 80);
+
+                    drawPhotoGrid(ctx, imgs, layout.id, pad, 114, innerW, 760);
+
+                    ctx.font = '28px "Inter", sans-serif';
+                    ctx.fillText('♡    💬    ➤', pad, 920);
+                    ctx.textAlign = 'right';
+                    ctx.fillText('🔖', W - pad, 920);
+
+                    ctx.textAlign = 'left';
+                    ctx.font = 'bold 18px "Inter", sans-serif';
+                    ctx.fillText(txt.caption1 || 'Captured at Monoribo STUDIO', pad, 965);
+                    ctx.font = '14px "Courier Prime", monospace';
+                    ctx.fillText(`${txt.footer || '@monoribo.studio'} • ${txt.date || todayFormatted}`, pad, 995);
+
+                    ctx.drawImage(qrMini, pad, 1020, 140, 140);
+                    ctx.strokeRect(pad, 1020, 140, 140);
+                    ctx.font = 'bold 14px "Courier Prime", monospace';
+                    ctx.fillText('SCAN QR FOR LIVE PLAYBACK', pad + 160, 1075);
+
+                } else if (frame.id === 'wanted') {
+                    ctx.fillStyle = '#F2EAD9';
+                    ctx.fillRect(0, 0, W, H);
+                    ctx.fillStyle = '#1E1E1E';
+                    ctx.strokeRect(20, 20, W - 40, H - 40);
+
+                    ctx.textAlign = 'center';
+                    ctx.font = '900 78px "Playfair Display", serif';
+                    ctx.fillText((txt.header || 'WANTED').toUpperCase(), W / 2, 116);
+                    ctx.font = 'bold 20px "Courier Prime", monospace';
+                    ctx.fillText(`★ ${txt.orderNo || 'DEAD OR ALIVE'} ★`, W / 2, 152);
+
+                    drawPhotoGrid(ctx, imgs, layout.id, pad, 176, innerW, 710);
+
+                    ctx.font = '900 28px "Playfair Display", serif';
+                    ctx.fillText(txt.caption1 || '$1,000,000 REWARD', W / 2, 932);
+
+                    ctx.drawImage(qrMini, W / 2 - 70, 954, 140, 140);
+                    ctx.strokeRect(W / 2 - 70, 954, 140, 140);
+                    ctx.font = 'bold 14px "Courier Prime", monospace';
+                    ctx.fillText(`${txt.footer || 'Monoribo STUDIO'} • ${state.sessionId}`, W / 2, 1122);
+
+                } else {
+                    ctx.textAlign = 'center';
+                    ctx.font = '900 50px "Playfair Display", serif';
+                    ctx.fillText((txt.header || 'RESIBOOTH').toUpperCase(), W / 2, 82);
+                    ctx.font = 'bold 14px "Courier Prime", monospace';
+                    ctx.fillText(`Monoribo STUDIO • ${txt.orderNo || 'NO. 0209'} • ${txt.date || todayFormatted}`, W / 2, 112);
+
+                    ctx.setLineDash([8, 6]);
+                    ctx.beginPath();
+                    ctx.moveTo(pad, 130); ctx.lineTo(W - pad, 130);
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+
+                    drawPhotoGrid(ctx, imgs, layout.id, pad, 150, innerW, 740);
+
+                    ctx.font = 'bold 24px "Playfair Display", serif';
+                    ctx.fillText(txt.caption1 || 'Monoribo STUDIO • LIVE PRINT', W / 2, 932);
+
+                    ctx.drawImage(qrMini, pad + 24, 960, 148, 148);
+                    ctx.strokeRect(pad + 24, 960, 148, 148);
+
+                    const barX = pad + 205;
+                    const barW = innerW - 225;
+                    ctx.fillStyle = '#1E1E1E';
+                    for (let bx = barX; bx < barX + barW; bx += 5) {
+                        const bw = (Math.floor(bx) % 15 === 0) ? 3.5 : ((Math.floor(bx) % 10 === 0) ? 2.5 : 1.5);
+                        ctx.fillRect(bx, 976, bw, 68);
+                    }
+                    ctx.font = 'bold 13px "Courier Prime", monospace';
+                    ctx.fillText(`${state.sessionId} • ₱${layout.price}`, barX + barW / 2, 1068);
+                    ctx.fillText(`SCAN QR: VISUAL PLAYBACK • ${txt.footer}`, barX + barW / 2, 1094);
+                }
+
+                const outUrl = canvas.toDataURL('image/png');
+                state.lastRenderedPng = outUrl;
+                document.getElementById('final-composite-img').src = outUrl;
+            }
+
+            // -----------------------------------------------------------------
+            // VISUAL PLAYBACK PLAYER (BOOMERANG / LOOP / SLIDESHOW + EXPORT)
+            // -----------------------------------------------------------------
+            let playbackTimer = null;
+            let playbackFramesSeq = [];
+            let playbackStepIdx = 0;
+
+            function buildPlaybackSequence() {
+                const clip = state.motionClips[state.playbackClipIndex];
+                let baseFrames = Array.isArray(clip) && clip.length ? clip : [];
+                if (!baseFrames.length) {
+                    const fallbackStill = state.capturedPhotos[state.playbackClipIndex] || state.capturedPhotos.find(Boolean);
+                    baseFrames = fallbackStill ? [fallbackStill] : [];
+                }
+
+                if (state.playbackMode === 'boomerang' && baseFrames.length > 1) {
+                    playbackFramesSeq = [...baseFrames, ...baseFrames.slice(0, -1).reverse()];
+                } else {
+                    playbackFramesSeq = [...baseFrames];
+                }
+                playbackStepIdx = 0;
+            }
+
+            function renderPlaybackClipPills() {
+                const pillsEl = document.getElementById('playback-clip-pills');
+                pillsEl.innerHTML = '';
+                const total = state.selectedLayout.shots;
+                for (let i = 0; i < total; i++) {
+                    const active = i === state.playbackClipIndex;
+                    const b = document.createElement('button');
+                    b.type = 'button';
+                    b.className = `px-3 py-1.5 rounded-xl border-2 border-ink font-bold ${
+                        active ? 'bg-crimson text-white' : 'bg-paper text-ink hover:bg-thermal'
+                    }`;
+                    b.textContent = `Shot 0${i + 1}`;
+                    b.addEventListener('click', () => {
+                        state.playbackClipIndex = i;
+                        renderPlaybackClipPills();
+                        buildPlaybackSequence();
+                        drawPlaybackFrameNow();
+                    });
+                    pillsEl.appendChild(b);
+                }
+            }
+
+            function drawPlaybackFrameNow() {
+                const stage = document.getElementById('playback-stage-canvas');
+                const ctx = stage.getContext('2d');
+                ctx.fillStyle = '#1E1E1E';
+                ctx.fillRect(0, 0, stage.width, stage.height);
+
+                if (!playbackFramesSeq.length) {
+                    ctx.fillStyle = '#FFFFFF';
+                    ctx.font = 'bold 16px "Courier Prime", monospace';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('NO MOTION FRAMES YET', stage.width / 2, stage.height / 2);
+                    return;
+                }
+
+                const src = playbackFramesSeq[playbackStepIdx % playbackFramesSeq.length];
+                const img = new Image();
+                img.onload = () => {
+                    drawCover(ctx, img, 0, 0, stage.width, stage.height);
+                    ctx.fillStyle = 'rgba(30,30,30,0.72)';
+                    ctx.fillRect(12, 12, 168, 26);
+                    ctx.fillStyle = '#FFFFFF';
+                    ctx.font = 'bold 11px "Courier Prime", monospace';
+                    ctx.textAlign = 'left';
+                    ctx.fillText(`Monoribo • SHOT 0${state.playbackClipIndex + 1}`, 20, 29);
+                };
+                img.src = src;
+            }
+
+            function startPlaybackLoop() {
+                stopPlaybackLoop();
+                buildPlaybackSequence();
+                drawPlaybackFrameNow();
+                if (!state.playbackPlaying || playbackFramesSeq.length <= 1) return;
+
+                playbackTimer = setInterval(() => {
+                    playbackStepIdx = (playbackStepIdx + 1) % playbackFramesSeq.length;
+                    drawPlaybackFrameNow();
+                }, 130);
+            }
+
+            function stopPlaybackLoop() {
+                if (playbackTimer) {
+                    clearInterval(playbackTimer);
+                    playbackTimer = null;
+                }
+            }
+
+            function openVisualPlaybackModal() {
+                document.getElementById('playback-qr-modal').classList.add('hidden');
+                document.getElementById('playback-session-title').textContent = `SESSION #${state.sessionId}`;
+                document.getElementById('playback-clip-badge').textContent = `Shot 0${state.playbackClipIndex + 1}`;
+                document.getElementById('visual-playback-modal').classList.remove('hidden');
+                renderPlaybackClipPills();
+                startPlaybackLoop();
+            }
+
+            async function exportMotionClip() {
+                if (!playbackFramesSeq.length) return;
+                const stage = document.getElementById('playback-stage-canvas');
+                if (typeof MediaRecorder !== 'undefined' && stage.captureStream) {
+                    try {
+                        const stream = stage.captureStream(15);
+                        const mime = MediaRecorder.isTypeSupported('video/webm') ? 'video/webm' : '';
+                        const recorder = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
+                        const chunks = [];
+                        recorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) chunks.push(e.data); };
+                        recorder.onstop = () => {
+                            const blob = new Blob(chunks, { type: mime || 'video/webm' });
+                            const url = URL.createObjectURL(blob);
+                            const a = document.createElement('a');
+                            a.href = url;
+                            a.download = `Monoribo-Playback-${state.sessionId}-Shot${state.playbackClipIndex + 1}.webm`;
+                            document.body.appendChild(a);
+                            a.click();
+                            document.body.removeChild(a);
+                            setTimeout(() => URL.revokeObjectURL(url), 1000);
+                        };
+                        recorder.start();
+                        await new Promise(r => setTimeout(r, 1500));
+                        recorder.stop();
+                        return;
+                    } catch (_) {}
+                }
+                triggerDownloadPNG(playbackFramesSeq[0], `Monoribo-Motion-${state.sessionId}.png`);
+            }
+
+            // -----------------------------------------------------------------
+            // DOWNLOADS, QR CARD & TOAST
+            // -----------------------------------------------------------------
+            function triggerDownloadPNG(dataUrl, filename) {
+                if (!dataUrl) return;
+                const a = document.createElement('a');
+                a.download = filename;
+                a.href = dataUrl;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+            }
+
+            function showToast(msg) {
+                const t = document.createElement('div');
+                t.className = 'fixed bottom-5 right-5 z-[80] bg-ink text-white font-mono text-xs px-5 py-3.5 rounded-xl border-2 border-crimson shadow-hard';
+                t.textContent = msg;
+                document.body.appendChild(t);
+                setTimeout(() => t.remove(), 3000);
+            }
+
+            function downloadQrCard() {
+                const qrSource = document.getElementById('qr-canvas');
+                const cardCanvas = document.createElement('canvas');
+                cardCanvas.width = 480;
+                cardCanvas.height = 620;
+                const ctx = cardCanvas.getContext('2d');
+
+                ctx.fillStyle = '#F7F5F0';
+                ctx.fillRect(0, 0, 480, 620);
+                ctx.strokeStyle = '#1E1E1E';
+                ctx.lineWidth = 4;
+                ctx.strokeRect(20, 20, 440, 580);
+
+                ctx.fillStyle = '#8B1E24';
+                ctx.fillRect(20, 20, 440, 72);
+                ctx.fillStyle = '#FFFFFF';
+                ctx.textAlign = 'center';
+                ctx.font = 'bold 34px "Dancing Script", cursive';
+                ctx.fillText('Monoribo STUDIO', 240, 66);
+
+                ctx.fillStyle = '#1E1E1E';
+                ctx.font = 'bold 16px "Courier Prime", monospace';
+                ctx.fillText('VISUAL PLAYBACK QR', 240, 126);
+                ctx.font = '13px "Courier Prime", monospace';
+                ctx.fillText(`SESSION #${state.sessionId} • ${state.selectedFrame.name.toUpperCase()}`, 240, 152);
+
+                ctx.fillStyle = '#FFFFFF';
+                ctx.fillRect(105, 174, 270, 270);
+                ctx.strokeRect(105, 174, 270, 270);
+                ctx.drawImage(qrSource, 120, 189, 240, 240);
+
+                ctx.fillStyle = '#1E1E1E';
+                ctx.font = 'bold 14px "Courier Prime", monospace';
+                ctx.fillText('SCAN TO WATCH LIVE MOTION', 240, 482);
+                ctx.font = '12px "Courier Prime", monospace';
+                ctx.fillText(`${todayFormatted} • @monoribo.studio`, 240, 510);
+
+                triggerDownloadPNG(cardCanvas.toDataURL('image/png'), `Monoribo-QR-${state.sessionId}.png`);
+            }
+
+            // -----------------------------------------------------------------
+            // INITIALIZATION & EVENT BINDINGS
+            // -----------------------------------------------------------------
+            function initApp() {
+                document.querySelectorAll('.pin-key').forEach(btn => {
+                    btn.addEventListener('click', () => handlePinDigit(btn.getAttribute('data-pin-digit')));
+                });
+                document.getElementById('pin-clear-btn')?.addEventListener('click', () => {
+                    enteredPin = '';
+                    updatePinUI();
+                });
+                document.getElementById('pin-back-btn')?.addEventListener('click', () => {
+                    enteredPin = enteredPin.slice(0, -1);
+                    updatePinUI();
+                });
+                window.addEventListener('keydown', (e) => {
+                    const gate = document.getElementById('passcode-gate');
+                    if (gate && !gate.classList.contains('hidden')) {
+                        if (/^[0-9]$/.test(e.key)) handlePinDigit(e.key);
+                        else if (e.key === 'Backspace') {
+                            enteredPin = enteredPin.slice(0, -1);
+                            updatePinUI();
+                        } else if (e.key === 'Escape') {
+                            enteredPin = '';
+                            updatePinUI();
+                        }
+                    }
+                });
+
+                document.getElementById('attract-lock-btn')?.addEventListener('click', lockBooth);
+                document.getElementById('tap-to-start-btn')?.addEventListener('click', startKioskFromAttract);
+                document.getElementById('return-attract-btn')?.addEventListener('click', showAttractScreen);
+                document.getElementById('header-home-logo-btn')?.addEventListener('click', showAttractScreen);
+                document.getElementById('finish-new-guest-btn')?.addEventListener('click', showAttractScreen);
+                document.getElementById('step1-cancel-btn')?.addEventListener('click', showAttractScreen);
+
+                document.getElementById('attract-fullscreen-btn')?.addEventListener('click', () => {
+                    if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+                    else document.exitFullscreen().catch(() => {});
+                });
+
+                document.getElementById('step1-next-camera-btn')?.addEventListener('click', () => {
+                    playBeep(700, 0.07);
+                    goToStep(2);
+                });
+                document.getElementById('back-to-templates-btn')?.addEventListener('click', () => goToStep(1));
+                document.getElementById('back-to-camera-btn')?.addEventListener('click', () => goToStep(2));
+
+                document.getElementById('nav-step-1')?.addEventListener('click', () => goToStep(1));
+                document.getElementById('nav-step-2')?.addEventListener('click', () => goToStep(2));
+                document.getElementById('nav-step-3')?.addEventListener('click', () => {
+                    if (state.capturedPhotos.some(Boolean)) goToStep(3);
+                });
+
+                document.getElementById('audio-toggle-btn')?.addEventListener('click', () => {
+                    state.soundEnabled = !state.soundEnabled;
+                    document.getElementById('audio-icon').className = state.soundEnabled
+                        ? 'fa-solid fa-volume-high'
+                        : 'fa-solid fa-volume-xmark text-[#7E756B]';
+                });
+
+                document.getElementById('retry-camera-btn')?.addEventListener('click', () => {
+                    stopCamera();
+                    startCamera();
+                });
+                document.getElementById('fallback-demo-btn')?.addEventListener('click', () => {
+                    playBeep(660, 0.07);
+                    startDemoPreview();
+                });
+                document.getElementById('demo-snap-btn')?.addEventListener('click', () => {
+                    playBeep(660, 0.07);
+                    if (!state.demoModeActive) startDemoPreview();
+                    runBoothSequence(null);
+                });
+                document.getElementById('switch-camera-btn')?.addEventListener('click', () => {
+                    state.facingMode = state.facingMode === 'user' ? 'environment' : 'user';
+                    stopCamera();
+                    startCamera();
+                });
+
+                const mirrorBtn = document.getElementById('mirror-toggle-btn');
+                mirrorBtn?.addEventListener('click', () => {
+                    state.isMirrored = !state.isMirrored;
+                    videoEl.classList.toggle('scale-x-[-1]', state.isMirrored);
+                    mirrorBtn.innerHTML = `<i class="fa-solid fa-left-right mr-1"></i> Mirror: ${state.isMirrored ? 'ON' : 'OFF'}`;
+                    mirrorBtn.classList.toggle('bg-crimson', state.isMirrored);
+                    mirrorBtn.classList.toggle('bg-paper', !state.isMirrored);
+                    mirrorBtn.classList.toggle('text-white', state.isMirrored);
+                    mirrorBtn.classList.toggle('text-ink', !state.isMirrored);
+                });
+
+                document.querySelectorAll('.timer-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        if (state.isCapturing) return;
+                        state.timerSeconds = parseInt(btn.getAttribute('data-timer'), 10);
+                        document.querySelectorAll('.timer-btn').forEach(b => {
+                            b.classList.remove('bg-ink', 'text-white');
+                            b.classList.add('bg-paper', 'text-ink');
+                        });
+                        btn.classList.remove('bg-paper', 'text-ink');
+                        btn.classList.add('bg-ink', 'text-white');
+                        document.getElementById('live-timer-label').textContent =
+                            state.timerSeconds === 0 ? 'TIMER: INSTANT' : `TIMER: ${state.timerSeconds}S`;
+                    });
+                });
+
+                const filterMap = {
+                    'bw-thermal': 'B&W THERMAL',
+                    'original': 'ORIGINAL COLOR',
+                    'dither': 'DOT DITHER',
+                    'noir': 'HIGH-CONTRAST',
+                    'sepia-archival': 'VINTAGE SEPIA'
+                };
+
+                document.querySelectorAll('.vfilter-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        state.activeFilter = btn.getAttribute('data-vfilter');
+                        document.querySelectorAll('.vfilter-btn').forEach(b => {
+                            b.classList.remove('bg-ink', 'text-white');
+                            b.classList.add('bg-paper', 'text-ink');
+                        });
+                        btn.classList.remove('bg-paper', 'text-ink');
+                        btn.classList.add('bg-ink', 'text-white');
+
+                        videoEl.className = `w-full h-full object-cover ${state.isMirrored ? 'scale-x-[-1]' : ''} vfilter-${state.activeFilter} transition-all duration-200`;
+                        document.getElementById('live-dither-overlay').classList.toggle('hidden', state.activeFilter !== 'dither');
+                        document.getElementById('live-filter-label').textContent = filterMap[state.activeFilter];
+                    });
+                });
+
+                document.getElementById('start-sequence-btn')?.addEventListener('click', () => runBoothSequence(null));
+                document.getElementById('proceed-to-print-btn')?.addEventListener('click', () => goToStep(3));
+
+                document.getElementById('retake-all-btn')?.addEventListener('click', () => {
+                    state.capturedPhotos = new Array(state.selectedLayout.shots).fill(null);
+                    state.motionClips = new Array(state.selectedLayout.shots).fill(null);
+                    updateCaptureUI();
+                });
+
+                document.getElementById('manual-upload-input')?.addEventListener('change', (e) => handleFileUpload(e.target.files));
+                document.getElementById('fallback-upload-input')?.addEventListener('change', (e) => handleFileUpload(e.target.files));
+
+                [
+                    ['custom-header-input', 'header'],
+                    ['custom-order-input', 'orderNo'],
+                    ['custom-date-input', 'date'],
+                    ['custom-caption1-input', 'caption1'],
+                    ['custom-footer-input', 'footer']
+                ].forEach(([id, key]) => {
+                    document.getElementById(id)?.addEventListener('input', (e) => {
+                        state.customText[key] = e.target.value;
+                        renderCompositeCanvas();
+                    });
+                });
+
+                document.getElementById('download-png-btn')?.addEventListener('click', () => {
+                    triggerDownloadPNG(state.lastRenderedPng, `Monoribo-${state.sessionId}.png`);
+                });
+
+                const printingModal = document.getElementById('printing-modal');
+                document.getElementById('print-receipt-btn')?.addEventListener('click', () => {
+                    playBeep(780, 0.1);
+                    printingModal.classList.remove('hidden');
+                });
+                document.getElementById('confirm-system-print-btn')?.addEventListener('click', () => {
+                    printingModal.classList.add('hidden');
+                    setTimeout(() => window.print(), 150);
+                });
+                document.getElementById('close-printing-modal-btn')?.addEventListener('click', () => {
+                    printingModal.classList.add('hidden');
+                });
+
+                // Visual Playback QR Modal
+                const qrModal = document.getElementById('playback-qr-modal');
+                document.getElementById('open-playback-qr-btn')?.addEventListener('click', async () => {
+                    await renderCompositeCanvas();
+                    const url = getPlaybackUrl();
+                    document.getElementById('qr-session-code').textContent = `SESSION #${state.sessionId}`;
+                    document.getElementById('qr-url-preview').textContent = url;
+                    QRGenerator.drawToCanvas(document.getElementById('qr-canvas'), url, '#1E1E1E', '#FFFFFF');
+                    qrModal.classList.remove('hidden');
+                });
+                document.getElementById('close-playback-qr-modal')?.addEventListener('click', () => {
+                    qrModal.classList.add('hidden');
+                });
+                document.getElementById('download-qr-card-btn')?.addEventListener('click', downloadQrCard);
+                document.getElementById('copy-playback-link-btn')?.addEventListener('click', () => {
+                    const url = getPlaybackUrl();
+                    const inp = document.createElement('input');
+                    inp.value = url;
+                    document.body.appendChild(inp);
+                    inp.select();
+                    document.execCommand('copy');
+                    document.body.removeChild(inp);
+                    showToast('Visual Playback link copied!');
+                });
+
+                // Visual Playback Player Controls
+                document.getElementById('launch-visual-playback-btn')?.addEventListener('click', openVisualPlaybackModal);
+                document.getElementById('close-playback-modal')?.addEventListener('click', () => {
+                    stopPlaybackLoop();
+                    document.getElementById('visual-playback-modal').classList.add('hidden');
+                });
+                document.getElementById('playback-play-pause-btn')?.addEventListener('click', () => {
+                    state.playbackPlaying = !state.playbackPlaying;
+                    document.getElementById('playback-play-icon').className = state.playbackPlaying ? 'fa-solid fa-pause mr-1' : 'fa-solid fa-play mr-1';
+                    document.getElementById('playback-play-label').textContent = state.playbackPlaying ? 'Pause' : 'Play';
+                    startPlaybackLoop();
+                });
+                document.getElementById('playback-mode-btn')?.addEventListener('click', () => {
+                    state.playbackMode = state.playbackMode === 'boomerang' ? 'loop' : 'boomerang';
+                    document.getElementById('playback-mode-label').textContent =
+                        state.playbackMode === 'boomerang' ? 'Boomerang' : 'Loop';
+                    startPlaybackLoop();
+                });
+                document.getElementById('export-playback-video-btn')?.addEventListener('click', exportMotionClip);
+                document.getElementById('playback-save-strip-btn')?.addEventListener('click', () => {
+                    triggerDownloadPNG(state.lastRenderedPng, `Monoribo-${state.sessionId}.png`);
+                });
+
+                renderLayoutAndFrameGrids();
+            }
+
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', initApp);
+            } else {
+                initApp();
+            }
+        })();
+    </script>
+</body>
+</html>
